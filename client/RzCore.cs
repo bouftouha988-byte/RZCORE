@@ -5,7 +5,8 @@ class RzCore:Form{
  const int W=580,H=440,MAXF=1000;
  // ---- detection lists: category, base severity (3 severe, 2 high, 1 medium), keywords ----
  static readonly string[][] R={
-  new[]{"Cheat Menus & Sellers","3","keyser","susano","redengine","red engine","red-engine","eulen","modmenu","mod menu","aimbot","triggerbot","wallhack","luaexecutor","lua executor","silentaim","silent aim","cheatloader","cheat loader","godmode"},
+  new[]{"Cheat Menus & Sellers","3","keyser","susano","redengine","red engine","red-engine","eulen","modmenu","mod menu","aimbot","triggerbot","wallhack","luaexecutor","lua executor","silentaim","silent aim","cheatloader","cheat loader","godmode","esphack","esp hack","nametags hack","chamshack","radarhack","radar hack","speedhack","speed hack","noclip hack","teleporthack","vehiclespawner hack"},
+  new[]{"FiveM Cheat Loaders & Menus","3","tiago","420","nova menu","novamenu","zenith menu","zenithmenu","phantom menu","phantommenu","odyssey menu","odysseymenu","infinity menu","infinitymenu","silentware","silent-ware","nighthawk menu","nighthawkmenu","ravencheat","raven cheat","skidmenu","skid menu","fivem mod menu","fivemmenu","fivem-menu","rage menu","ragemenu","horizon menu","horizonmenu","electron menu","electronmenu","vortex menu","vortexmenu","nex menu","nexmenu","apex menu","apexmenu","phoenix menu","phoenixmenu","shadow menu","shadowmenu","prime menu","primemenu","elysium menu","elysiummenu","fivem external","fivemexternal","fivem internal cheat"},
   new[]{"CS:GO / CS2 Cheats","3","aimware","neverlose","gamesense.pub","skeet.cc","onetap.su","onetap.exe","nixware","fatality.win","legendware","spirthack","interium","plaguecheat","csgo cheat","cs2 cheat","csgocheat","cs2cheat","csgohack","cs2hack","csgo hack","cs2 hack","midnight.im"},
   new[]{"Roblox Executors","3","synapsex","synapse x","synapse_x","krnl.exe","krnl_","krnlss","krnl executor","fluxus","jjsploit","scriptware","script-ware","sirhurt","solarabootstrapper","solara executor","wave executor","waveexecutor","wavebootstrapper","deltaexecutor","delta executor","hydrogen executor","hydrogenm","arceus x","arceusx","oxygenu","evon executor","celery executor","roblox executor","robloxexecutor","roblox exploit","robloxexploit","rbxexploit","rbx executor","macsploit","valyse","xeno executor","swift executor","velocity executor"},
   new[]{"Injectors & Mappers","3","injector","kdmapper","xenos.exe","xenos64","extremeinjector","dllinject","manualmap","manual map","processinject"},
@@ -20,6 +21,7 @@ class RzCore:Form{
  // web / DNS list (stricter, so shops and normal sites do not create false alarms)
  static readonly string[][] WB={
   new[]{"Cheat Menus & Sellers","3","keyser","susano","redengine","red-engine","red engine","eulen","fivem cheat","fivem hack","fivemhack","lua executor","luaexecutor","aimbot","triggerbot","wallhack"},
+  new[]{"FiveM Cheat Loaders & Menus","3","tiago","420 menu","nova menu","zenith menu","phantom menu","odyssey menu","infinity menu","silentware","nighthawk menu","ravencheat","skidmenu","fivem mod menu","rage menu","horizon menu","electron menu","vortex menu","nex menu","apex menu","phoenix menu","shadow menu","prime menu","elysium menu","fivem external cheat"},
   new[]{"Spoofers & Unban","3","hwid spoofer","hwid-spoofer","spoofer","fivem unban","unban fivem","fivem bypass","ban bypass"},
   new[]{"Injectors & Mappers","3","dll injector","kdmapper","xenos injector","extreme injector"},
   new[]{"Security Blockers","3","defender remover","defendercontrol","disable defender","windows defender remover"},
@@ -35,7 +37,7 @@ class RzCore:Form{
  // keywords short/common enough to collide with legit software (e.g. "keyser" inside "keyserver.exe",
  // a FlexLM license-server process many legit apps ship; "redengine" inside CD Projekt Red's game engine
  // files for Witcher 3 / Cyberpunk 2077) must match a whole token, not just appear anywhere in the string.
- static readonly string[] AMBIG={"keyser","redengine","fluxus","susano","eulen"};
+ static readonly string[] AMBIG={"keyser","redengine","fluxus","susano","eulen","420","tiago"};
  static bool TokenMatch(string n,string kw){
   foreach(var t in System.Text.RegularExpressions.Regex.Split(n,"[^a-z0-9]+")){
    if(t.Length==0)continue;
@@ -219,6 +221,31 @@ void PaintDone(Graphics g){
  static bool UserPath(string f){f=(f??"").ToLower();return f.Contains("\\users\\")||f.Contains("\\temp\\")||f.Contains("\\downloads\\")||f.Contains("\\programdata\\");}
  void Chk(string name,string full,string src,bool needExec,int adj){var r=M(name);
   if(r==null){if(needExec&&Ex(name)&&!Sk(full)){if(TokHit(name)){var v1=Ver(full);if(v1!=null)Add(1,"Suspicious Files (check manually)",src,v1);}else if(Path.GetExtension(name).ToLower()==".sys"&&UserPath(full))Add(2,"Suspicious Files (check manually)",src,full+"  [driver file in a user folder]");}return;}if(needExec&&!Ex(name))return;if(Sk(full))return;string vd=Ver(full);if(vd==null)return;Add(Math.Max(1,int.Parse(r[1])+adj),r[0],src,vd);}
+ // behavioural check: catches cheats whatever they are named, by looking at WHAT is loaded
+ // inside the game process rather than matching a name list. Any module running inside FiveM/GTA5
+ // that is not digitally signed and does not ship with the game or a known overlay (NVIDIA, Discord,
+ // Steam, OBS...) is flagged for manual review, even if we have never seen that file name before.
+ static readonly string[] GAME_PROC={"fivem","gta5","gta5_enhanced","citizenfx","rdr2"};
+ static readonly string[] SAFE_DIR={"\\windows\\system32\\","\\windows\\syswow64\\","\\windows\\winsxs\\","\\nvidia corporation\\","\\steam\\","\\discord\\","\\msi afterburner\\","\\rtss\\","\\razer\\","\\obs studio\\","\\epic games\\","\\riot vanguard\\","\\logitech\\"};
+ static bool Signed(string f){try{return System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(f)!=null;}catch{return false;}}
+ void InjMod(){
+  foreach(var gp in Process.GetProcesses()){
+   try{
+    if(Array.IndexOf(GAME_PROC,gp.ProcessName.ToLowerInvariant())<0)continue;
+    string gameDir="";try{gameDir=Path.GetDirectoryName(gp.MainModule.FileName)??"";}catch{}
+    string gdl=gameDir.ToLowerInvariant();
+    foreach(ProcessModule mo in gp.Modules){
+     string mf;try{mf=mo.FileName;}catch{continue;}
+     if(string.IsNullOrEmpty(mf))continue;
+     string lf=mf.ToLowerInvariant();
+     if(gdl.Length>0&&lf.StartsWith(gdl))continue;
+     bool safe=false;foreach(var s in SAFE_DIR)if(lf.Contains(s)){safe=true;break;}
+     if(safe)continue;
+     if(Signed(mf))continue;
+     Add(3,"Unknown Injected Code",gp.ProcessName,mf+"  [unsigned code running inside "+gp.ProcessName+" — not in our known list, flagged for manual review]");
+    }
+   }catch{}
+  }}
  void Scan(string name,string dir,string pat,string src,int adj,int p,int st){UI("Analyzing "+name+" artifacts",p,st);try{foreach(var f in Directory.GetFiles(dir,pat)){string n=Path.GetFileName(f),fu=M(n)==null?"":src=="Recent"?Lnk(f):src=="Prefetch"?Pf(f):"";Chk(n,fu.Length>0?fu:n,src,false,adj);}}catch{}Thread.Sleep(400);}
  void Walk(){
   var drives=new List<DriveInfo>();long used=1,seenB=0,n=0;
@@ -337,6 +364,7 @@ void PaintDone(Graphics g){
    string err="";
    Action<Action,string> run=(f,n)=>{try{f();}catch(Exception ex){Log(ex);err+=n+" ";}};
    run(()=>{UI("Analyzing running processes",5,0);foreach(var p in Process.GetProcesses()){try{string pf="";try{pf=p.MainModule.FileName;}catch{}Chk(p.ProcessName,pf.Length>0?pf:p.ProcessName+".exe","Process",false,0);}catch{}}},"processes");
+   run(InjMod,"injected modules");
    run(()=>Scan("Recent",Environment.GetFolderPath(Environment.SpecialFolder.Recent),"*","Recent",-1,6,1),"recent");
    run(()=>Scan("Prefetch",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Prefetch"),"*.pf","Prefetch",0,7,1),"prefetch");
    run(Walk,"drives");run(Sig,"signatures");run(Bin,"recyclebin");run(Usn,"usn");run(Logs,"eventlogs");run(Meta,"dates");run(Security,"security");run(Web,"browser");run(Mem,"memory");run(Reg,"registry");run(Shim,"shimcache");run(UA,"userassist");
