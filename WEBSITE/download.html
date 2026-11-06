@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RzCore — Télécharger le scanner</title>
+<link rel="icon" href="/logo.png">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#09090b;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#fff;min-height:100vh}
+  .wrap{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:56px 20px 48px;overflow:hidden}
+  .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:radial-gradient(ellipse 700px 500px at 50% 20%,#000,transparent 70%);mask-image:radial-gradient(ellipse 700px 500px at 50% 20%,#000,transparent 70%)}
+  .glow{position:absolute;inset:0;background:radial-gradient(ellipse 900px 600px at 50% -10%,rgba(245,43,53,.22),transparent 60%)}
+  .banner{position:absolute;top:0;left:0;right:0;height:300px;opacity:.55;background:radial-gradient(ellipse 800px 400px at 30% 0%,rgba(245,43,53,.5),transparent 60%),radial-gradient(ellipse 600px 400px at 80% 10%,rgba(120,20,30,.4),transparent 65%)}
+  .fade{position:absolute;top:0;left:0;right:0;height:300px;background:linear-gradient(180deg,transparent 0%,#09090b 92%)}
+  header{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:40px}
+  .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(145deg,#ff736b,#c8001a);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;font-family:Consolas,monospace}
+  .word{font-weight:700;font-size:15px;letter-spacing:.3px}
+  .tag{color:#6b6b70;font-size:11px;letter-spacing:1.5px;border-left:1px solid #2a2a2e;padding-left:10px;font-weight:600}
+  .card{position:relative;width:100%;max-width:440px;background:rgba(18,18,20,.88);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:36px 32px 28px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(245,43,53,.05)}
+  .eyebrow{text-align:center;color:#8f8f95;font-size:11px;font-weight:700;letter-spacing:2px;margin-bottom:6px}
+  .who{text-align:center;font-size:19px;font-weight:700;margin-bottom:24px;min-height:24px}
+  .pinbox{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:18px 16px;text-align:center;margin-bottom:24px}
+  .pinlbl{color:#f52b35;font-size:10.5px;font-weight:700;letter-spacing:1.8px;margin-bottom:10px}
+  .pinval{font-family:Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:8px;min-height:40px}
+  .pinhint{color:#6b6b70;font-size:11px;margin-top:10px}
+  .dl{display:block;text-decoration:none;text-align:center;background:linear-gradient(180deg,#ff5a52,#e01b2a);color:#fff;font-weight:700;font-size:15px;padding:15px;border-radius:12px;box-shadow:0 10px 24px -8px rgba(229,30,40,.55)}
+  .dl[disabled]{pointer-events:none;opacity:.4;background:#2a2a2e;box-shadow:none}
+  .meta{text-align:center;color:#6b6b70;font-size:11px;margin-top:10px}
+  .steps{display:flex;gap:10px;margin-top:26px;padding-top:22px;border-top:1px solid rgba(255,255,255,.07)}
+  .step{flex:1;text-align:center}
+  .num{width:26px;height:26px;border-radius:8px;background:rgba(245,43,53,.12);color:#ff736b;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+  .step span{color:#b4b4ba;font-size:10.5px;line-height:1.4}
+  footer{position:relative;margin-top:28px;color:#5a5a60;font-size:11.5px}
+  a{color:#ff8b86}
+  .err .pinval{color:#ff5a52;font-size:17px;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="grid"></div>
+  <div class="glow"></div>
+  <div class="banner"></div>
+  <div class="fade"></div>
+  <header>
+    <div class="mark">R</div>
+    <span class="word">RZCORE</span>
+    <span class="tag">PC-CHECKER</span>
+  </header>
+  <div class="card" id="card">
+    <div class="eyebrow">SCAN DEMANDÉ PAR</div>
+    <div class="who" id="who">...</div>
+    <div class="pinbox">
+      <div class="pinlbl">PIN DE SESSION</div>
+      <div class="pinval" id="pinval">······</div>
+      <div class="pinhint" id="hint">Entre ce code dans RzCore.exe pour lancer le scan</div>
+    </div>
+    <a class="dl" id="dlbtn" href="#" disabled>⬇ Télécharger RzCore.exe</a>
+    <div class="meta" id="meta">chargement…</div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><span>Ouvre<br>RzCore.exe</span></div>
+      <div class="step"><div class="num">2</div><span>Entre<br>le PIN</span></div>
+      <div class="step"><div class="num">3</div><span>Lance<br>le scan</span></div>
+    </div>
+  </div>
+  <footer>Besoin d'aide ? <a href="https://discord.gg/uGrWkMn9QU" target="_blank" rel="noopener">Rejoins le Discord support</a></footer>
+</div>
+<script>
+(function(){
+  var pin=new URLSearchParams(location.search).get('pin')||location.pathname.split('/').pop();
+  var who=document.getElementById('who'),pv=document.getElementById('pinval'),hint=document.getElementById('hint'),
+      dl=document.getElementById('dlbtn'),meta=document.getElementById('meta'),card=document.getElementById('card'),
+      banner=document.querySelector('.banner');
+  if(!/^\d{6}$/.test(pin||'')){fail('Lien invalide.');return}
+  pv.textContent=pin.slice(0,3)+' '+pin.slice(3);
+  fetch('/api/pin-info?pin='+encodeURIComponent(pin)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+    who.textContent=d.name||'Joueur';
+    meta.textContent='v1.0 · '+(d.game||'FiveM')+' · Windows 10/11';
+    dl.href='/dl/'+pin;dl.removeAttribute('disabled');
+    if(d.banner)banner.style.background=d.banner;
+  }).catch(function(){fail('Ce lien a expiré ou le PIN a déjà été utilisé.')});
+  function fail(msg){card.classList.add('err');who.textContent='Lien indisponible';pv.textContent='✕';hint.textContent=msg;meta.textContent='Demande un nouveau lien à l\'admin qui t\'a envoyé celui-ci.';dl.remove()}
+})();
+</script>
+</body>
+</html>

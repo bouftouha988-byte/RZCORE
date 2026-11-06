@@ -311,7 +311,7 @@ function newScan(){if(U&&U.access===false)return modal('No active plan','Scans n
 async function create(game,m){const r=await api('pin',{game,name:''});if(!r.pin)return toast(r&&r.error==='No active plan'?'You need an active plan to start scans':'Could not create the PIN');m&&m.remove();
  if(!DEMO){const a=$('a',{href:'/dl/'+r.pin,download:'RzCore.exe'});document.body.append(a);a.click();a.remove()}
  toast('PIN '+r.pin+' generated');location.hash='#session-'+r.pin}
-let PUB='';const dlink=pin=>(DEMO?'https://your-domain.com':(PUB||location.origin))+'/dl/'+pin;
+let PUB='';const dlink=pin=>(DEMO?'https://your-domain.com':(PUB||location.origin))+'/go/'+pin;
 function showLinks(pin){const l=dlink(pin);modal('Valid download links','Share this link with the player. It expires with the PIN.',$('div',{},$('div',{class:'link'},$('input',{value:l,readonly:true,onfocus:e=>e.target.select()}),$('button',{class:'btn alt',onclick:()=>copy(l)},ic('copy'),'Copy')),$('p',{class:'mu',style:'margin-top:12px;font-size:13px'},'PIN '+pin+' - valid for 24 hours or until the scan is received.')))}
 const rowsAll=()=>[...D.pins.map(p=>({o:1,pin:p.pin,game:p.game,name:p.name,at:p.exp-864e5})),...D.scans.map(s=>({pin:s.pin,game:s.game,name:s.name,at:s.at,risk:s.risk,n:s.findings.length}))].sort((a,b)=>b.at-a.at);
 function table(R){const go=r=>location.hash=(r.o?'#session-':'#scan-')+r.pin;
