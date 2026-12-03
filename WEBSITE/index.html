@@ -37,20 +37,34 @@ button{font:inherit;color:inherit;cursor:pointer}
 .eyebrow{font:500 11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--mu2)}
 .ico{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.035);color:rgba(255,255,255,.85);flex:none}
 .ico .i{width:18px;height:18px}
-header.nav{position:fixed;z-index:50;top:14px;left:0;right:0}
-.nav .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px;padding:0 10px 0 14px;border:1px solid var(--bd);border-radius:18px;background:rgba(8,8,8,.62);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.brand{display:flex;align-items:center;gap:11px}
+/* v2: sidebar nav instead of a floating top bar */
+body{padding-left:238px}
+header.nav{position:fixed;z-index:50;top:0;left:0;bottom:0;width:238px}
+.nav .bar{display:flex;flex-direction:column;align-items:stretch;gap:26px;height:100%;padding:22px 16px;border:0;border-right:1px solid var(--bd);border-radius:0;background:rgba(6,6,7,.8);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:none;justify-content:flex-start}
+.brand{display:flex;align-items:center;gap:11px;padding:0 4px}
 .brand img{width:34px;height:34px;border-radius:10px;object-fit:cover;border:1px solid var(--bd2);box-shadow:0 0 22px rgba(245,43,53,.35)}
 .brand b{display:block;font-weight:600;font-size:15px;line-height:1.1}
 .brand small{display:block;font:500 9px var(--mono);letter-spacing:.2em;color:var(--mu2);margin-top:3px}
-.links{display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--bd);border-radius:14px;background:rgba(255,255,255,.025)}
-.links a{display:flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:10px;color:var(--mu);font-size:13px;transition:.18s}
+.links{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px;border:1px solid var(--bd);border-radius:14px;background:rgba(255,255,255,.025)}
+.links a{display:flex;align-items:center;gap:10px;height:40px;padding:0 13px;border-radius:10px;color:var(--mu);font-size:13.5px;transition:.18s}
 .links a:hover{color:#fff;background:rgba(255,255,255,.07)}
-.links .i{width:14px;height:14px}
-.nav .act{display:flex;gap:8px}
-.hero{position:relative;padding:150px 0 70px;overflow-x:clip}
+.links .i{width:15px;height:15px}
+.nav .act{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.nav .act .btn{width:100%}
+.nav .rail-status{display:flex;align-items:center;gap:8px;padding:10px 4px 0;border-top:1px solid var(--bd);margin-top:4px;color:var(--mu2);font:500 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.nav .rail-status i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+@media(max-width:900px){
+ body{padding-left:0}
+ header.nav{position:fixed;top:14px;left:14px;right:14px;bottom:auto;width:auto}
+ .nav .bar{flex-direction:row;align-items:center;justify-content:space-between;height:60px;padding:0 10px 0 14px;border:1px solid var(--bd);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+ .links{display:none}
+ .nav .act{flex-direction:row;margin-top:0}
+ .nav .rail-status{display:none}
+ .hero{padding-top:118px}
+}
+.hero{position:relative;padding:70px 0 70px;overflow-x:clip}
 .hero:before{content:"";position:absolute;left:50%;top:0;width:1400px;height:760px;transform:translateX(-50%);z-index:-1;opacity:.5;background:repeating-linear-gradient(60deg,transparent 0 26px,rgba(255,255,255,.05) 26px 27px),repeating-linear-gradient(-60deg,transparent 0 26px,rgba(255,255,255,.05) 26px 27px);-webkit-mask-image:radial-gradient(ellipse 55% 60% at 70% 20%,#000,transparent 75%);mask-image:radial-gradient(ellipse 55% 60% at 70% 20%,#000,transparent 75%)}
-.hgrid{display:grid;grid-template-columns:1.02fr .98fr;gap:44px;align-items:center}
+.hgrid{display:grid;grid-template-columns:1.3fr .95fr;gap:22px;align-items:stretch}
 .hero .tabs{display:flex;gap:8px;margin:26px 0 8px}
 .hero .tabs span{height:28px;padding:0 13px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--bd);font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
 .hero .tabs span:first-child{background:rgba(255,255,255,.07);color:#fff}
@@ -61,9 +75,9 @@ header.nav{position:fixed;z-index:50;top:14px;left:0;right:0}
 .lead{color:var(--mu);font-size:18px;line-height:1.7;max-width:480px}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
 .micro{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px;font:500 10px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--mu2)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:38px;border:1px solid var(--bd);border-radius:18px;background:var(--card);overflow:hidden}
-.stats>div{display:flex;align-items:center;gap:13px;padding:18px}
-.stats>div+div{border-left:1px solid var(--bd)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:30px}
+.stats>div{display:flex;align-items:center;gap:13px;padding:18px;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
+.stats>div:nth-child(2){background:linear-gradient(160deg,rgba(245,43,53,.1),var(--card));border-color:rgba(245,43,53,.25)}
 .stats b{display:block;font-weight:600;font-size:15px}
 .stats .s{display:block;font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mu2);margin-top:2px}
 .live{position:relative;border:1px solid var(--bd2);border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 40%,rgba(0,0,0,.4));box-shadow:0 40px 120px rgba(245,43,53,.14),inset 0 1px 0 rgba(255,255,255,.08);padding:22px;min-height:400px;display:flex;flex-direction:column;overflow:hidden}
@@ -312,6 +326,7 @@ footer{border-top:1px solid var(--bd);padding:36px 0 46px;margin-top:40px}
     <a class="btn sm" id="nLogin" href="#login"><svg class="i"><use href="#i-user"/></svg>Login</a>
     <a class="btn sm w" id="nDash" href="#login">Open dashboard<svg class="i"><use href="#i-arrow"/></svg></a>
   </div>
+  <div class="rail-status"><i></i>Engine online</div>
 </div></div></header>
 
 <main>
@@ -588,6 +603,7 @@ route();
 </script>
 
 <script src="rzlogo.js"></script><script>rzAnim(document.getElementById("rzc"));rzTilt(document.querySelector(".live"));</script>
+
 
 </body>
 </html>

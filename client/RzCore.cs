@@ -3,31 +3,39 @@ using System;using System.Collections.Generic;using System.Diagnostics;using Sys
 class RzCore:Form{
  const string SERVER="http://localhost:3000"; // put your public https:// server URL here before building
  const int W=580,H=440,MAXF=1000;
+ // the keyword lists below are XOR+Base64 at rest so a quick "strings RzCore.exe" dump does not
+ // hand a cheat dev the exact list of names we check for — decoded once into memory at startup.
+ // IMPORTANT: this block must stay BEFORE the lists that call Dx(), C# runs field initializers
+ // top-to-bottom and DK must already hold its value the first time Dx() is called below.
+ static readonly byte[] DK=Encoding.ASCII.GetBytes("RZCOREKEY");
+ static string Dx(string b64){var raw=Convert.FromBase64String(b64);var c=new char[raw.Length];for(int i=0;i<raw.Length;i++)c[i]=(char)(raw[i]^DK[i%DK.Length]);return new string(c);}
  // ---- detection lists: category, base severity (3 severe, 2 high, 1 medium), keywords ----
- static readonly string[][] R={
-  new[]{"Cheat Menus & Sellers","3","keyser","susano","redengine","red engine","red-engine","eulen","modmenu","mod menu","aimbot","triggerbot","wallhack","luaexecutor","lua executor","silentaim","silent aim","cheatloader","cheat loader","godmode","esphack","esp hack","nametags hack","chamshack","radarhack","radar hack","speedhack","speed hack","noclip hack","teleporthack","vehiclespawner hack"},
-  new[]{"FiveM Cheat Loaders & Menus","3","tiago","420","nova menu","novamenu","zenith menu","zenithmenu","phantom menu","phantommenu","odyssey menu","odysseymenu","infinity menu","infinitymenu","silentware","silent-ware","nighthawk menu","nighthawkmenu","ravencheat","raven cheat","skidmenu","skid menu","fivem mod menu","fivemmenu","fivem-menu","rage menu","ragemenu","horizon menu","horizonmenu","electron menu","electronmenu","vortex menu","vortexmenu","nex menu","nexmenu","apex menu","apexmenu","phoenix menu","phoenixmenu","shadow menu","shadowmenu","prime menu","primemenu","elysium menu","elysiummenu","fivem external","fivemexternal","fivem internal cheat"},
-  new[]{"CS:GO / CS2 Cheats","3","aimware","neverlose","gamesense.pub","skeet.cc","onetap.su","onetap.exe","nixware","fatality.win","legendware","spirthack","interium","plaguecheat","csgo cheat","cs2 cheat","csgocheat","cs2cheat","csgohack","cs2hack","csgo hack","cs2 hack","midnight.im"},
-  new[]{"Roblox Executors","3","synapsex","synapse x","synapse_x","krnl.exe","krnl_","krnlss","krnl executor","fluxus","jjsploit","scriptware","script-ware","sirhurt","solarabootstrapper","solara executor","wave executor","waveexecutor","wavebootstrapper","deltaexecutor","delta executor","hydrogen executor","hydrogenm","arceus x","arceusx","oxygenu","evon executor","celery executor","roblox executor","robloxexecutor","roblox exploit","robloxexploit","rbxexploit","rbx executor","macsploit","valyse","xeno executor","swift executor","velocity executor"},
-  new[]{"Injectors & Mappers","3","injector","kdmapper","xenos.exe","xenos64","extremeinjector","dllinject","manualmap","manual map","processinject"},
-  new[]{"Spoofers","3","spoofer","hwid changer","hwidchanger","serial changer","macchanger"},
-  new[]{"Security Blockers","3","defendercontrol","defender control","dcontrol","defenderremover","defender remover","disabledefender","disable-defender","nodefender","no-defender","windowsdefenderremover","wdremover","uacbypass","disablewindowsdefender"},
-  new[]{"Vulnerable Drivers","1","iqvw64e","capcom.sys","gdrv.sys","dbutil_2_3","drvmap","osrloader","mhyprot","atillk64","ntiolib","wnbios","bsmem","kprocesshacker"},
-  new[]{"Memory & Debug Tools","2","cheatengine","cheat engine","processhacker","process hacker","x64dbg","x32dbg","ollydbg","reclass.net","reclass.exe","scylla.exe","dnspy","ida64.exe","ghidra"},
-  new[]{"Bypass Tools","2","bypasser","bypass.exe","bypass.dll","bypass.sys","unbanner"},
-  new[]{"Trace Cleaners","1","ccleaner","bleachbit","privazer","eventlogclean","usncleaner","clearlogs"},
-  new[]{"Macros & Clickers","1","autoclicker","auto clicker","autohotkey","xmouse","x-mouse","norecoil","no recoil","rapidfire","rapid fire"},
-  new[]{"Remote Access Tools","1","anydesk","teamviewer","rustdesk","ultraviewer","remotepc"}};
+ static readonly string[][] REnc={
+  new[]{"Cheat Menus & Sellers","3",Dx("OT86PDc3"),Dx("IS8wLjwq"),Dx("ID8nKjwiIis8"),Dx("ID8nbzcrLCw3Nw=="),Dx("ID8nYjcrLCw3Nw=="),Dx("Ny8vKjw="),Dx("PzUnIjcrPg=="),Dx("PzUnbz8gJTA="),Dx("MzMuLT0x"),Dx("JigqKDUgOSc2Jg=="),Dx("JTsvIzokKC4="),Dx("Pi8iKiogKDAtPSg="),Dx("Pi8ibzc9LiYsJjUx"),Dx("ITMvKjwxKiw0"),Dx("ITMvKjwxayQwPw=="),Dx("MTImLiYpJCQ9Nyg="),Dx("MTImLiZlJyo4Nj8x"),Dx("NTUnIj0hLg=="),Dx("NykzJzMmIA=="),Dx("NykzbzokKC4="),Dx("PDsuKiYkLDZ5OjsgJA=="),Dx("MTIiIiEtKiYy"),Dx("IDsnLiAtKiYy"),Dx("IDsnLiBlIyQ6OQ=="),Dx("ISomKjYtKiYy"),Dx("ISomKjZlIyQ6OQ=="),Dx("PDUgIzs1ay04MTE="),Dx("Jj8vKiIqOTExMzko"),Dx("JD8rJjEpLjYpMy0tKiBlIyQ6OQ==")},
+  new[]{"FiveM Cheat Loaders & Menus","3",Dx("JjMiKD0="),Dx("Zmhz"),Dx("PDU1LnIoLiss"),Dx("PDU1Lj8gJTA="),Dx("KD8tJiYtayg8PC8="),Dx("KD8tJiYtJiA3Jw=="),Dx("IjIiISYqJmU0NzQ2"),Dx("IjIiISYqJig8PC8="),Dx("PT46PCEgMmU0NzQ2"),Dx("PT46PCEgMig8PC8="),Dx("OzQlJjwsPzx5Pz8tOg=="),Dx("OzQlJjwsPzw0NzQ2"),Dx("ITMvKjwxPCQrNw=="),Dx("ITMvKjwxZjI4ID8="),Dx("PDMkJyYtKjIycjcmISc="),Dx("PDMkJyYtKjIyPz8tOg=="),Dx("IDs1KjwmIyA4Jg=="),Dx("IDs1KjxlKC08My4="),Dx("ITEqKz8gJTA="),Dx("ITEqK3IoLiss"),Dx("NDM1Kj9lJio9cjcmISc="),Dx("NDM1Kj8oLiss"),Dx("NDM1Kj9oJiA3Jw=="),Dx("IDskKnIoLiss"),Dx("IDskKj8gJTA="),Dx("OjUxJigqJWU0NzQ2"),Dx("OjUxJigqJSg8PC8="),Dx("NzYmLCY3JCt5Pz8tOg=="),Dx("NzYmLCY3JCs0NzQ2"),Dx("JDUxOzc9ayg8PC8="),Dx("JDUxOzc9JiA3Jw=="),Dx("PD87bz8gJTA="),Dx("PD87IjcrPg=="),Dx("MyomN3IoLiss"),Dx("MyomNz8gJTA="),Dx("IjIsKjwsM2U0NzQ2"),Dx("IjIsKjwsMyg8PC8="),Dx("ITIiKz0yayg8PC8="),Dx("ITIiKz0yJiA3Jw=="),Dx("IigqIjdlJiA3Jw=="),Dx("IigqIjcoLiss"),Dx("NzY6PDswJmU0NzQ2"),Dx("NzY6PDswJig8PC8="),Dx("NDM1Kj9lLj0tNygtLj4="),Dx("NDM1Kj8gMzE8IDQiIw=="),Dx("NDM1Kj9lIistNygtLj5lKC08My4=")},
+  new[]{"CS:GO / CS2 Cheats","3",Dx("MzMuODM3Lg=="),Dx("PD81KiApJDY8"),Dx("NTsuKiEgJTY8fCo2LQ=="),Dx("ITEmKiZrKCY="),Dx("PTQmOzM1ZTYs"),Dx("PTQmOzM1ZSAhNw=="),Dx("PDM7ODM3Lg=="),Dx("NDs3Lj4sPzx3JTMt"),Dx("Pj8kKjwhPCQrNw=="),Dx("ISoqPSYtKiYy"),Dx("OzQ3KiAsPig="),Dx("IjYiKCcgKC08My4="),Dx("MSkkIHImIyA4Jg=="),Dx("MSlxbzEtLiQt"),Dx("MSkkIDEtLiQt"),Dx("MSlxLDogKjE="),Dx("MSkkIDokKC4="),Dx("MSlxJzMmIA=="),Dx("MSkkIHItKiYy"),Dx("MSlxbzokKC4="),Dx("PzMnITsiIzF3Ozc=")},
+  new[]{"Roblox Executors","3",Dx("ISMtLiI2Lj0="),Dx("ISMtLiI2LmUh"),Dx("ISMtLiI2Lhoh"),Dx("OSgtI3wgMyA="),Dx("OSgtIw0="),Dx("OSgtIyE2"),Dx("OSgtI3IgMyA6Jy4sPQ=="),Dx("NDY2Nyc2"),Dx("ODAwPz4qIjE="),Dx("ITkxJiIxPCQrNw=="),Dx("ITkxJiIxZjI4ID8="),Dx("ITMxJyc3Pw=="),Dx("ITUvLiAkKSo2Jik3PTM1OyAr"),Dx("ITUvLiAkayAhNzk2Oz03"),Dx("JTs1KnIgMyA6Jy4sPQ=="),Dx("JTs1Kjc9LiYsJjUx"),Dx("JTs1KjAqJDEqJigiPyIgOQ=="),Dx("Nj8vOzMgMyA6Jy4sPQ=="),Dx("Nj8vOzNlLj08MS83ICA="),Dx("OiMnPT0iLit5NyImLCcxJDc="),Dx("OiMnPT0iLis0"),Dx("MyggKic2az0="),Dx("MyggKic2Mw=="),Dx("PSI6KDcrPg=="),Dx("NywsIXIgMyA6Jy4sPQ=="),Dx("MT8vKiA8ayAhNzk2Oz03"),Dx("IDUhIz09ayAhNzk2Oz03"),Dx("IDUhIz09Lj08MS83ICA="),Dx("IDUhIz09ayAhIjYsJiY="),Dx("IDUhIz09Lj0pPjUqOw=="),Dx("IDg7Kio1JyowJg=="),Dx("IDg7bzc9LiYsJjUx"),Dx("PzsgPCIpJCwt"),Dx("JDsvNiEg"),Dx("Kj8tIHIgMyA6Jy4sPQ=="),Dx("IS0qKSZlLj08MS83ICA="),Dx("JD8vIDEsPzx5NyImLCcxJDc=")},
+  new[]{"Injectors & Mappers","3",Dx("OzQpKjExJDc="),Dx("OT4uLiI1Ljc="),Dx("Kj8tICFrLj08"),Dx("Kj8tICFzfw=="),Dx("NyI3PTcoLiw3OD8gOz03"),Dx("NjYvJjwvLiYt"),Dx("PzstOjMpJiQp"),Dx("PzstOjMpayg4Ig=="),Dx("IigsLDc2OCw3OD8gOw==")},
+  new[]{"Spoofers","3",Dx("ISosIDQgOQ=="),Dx("Oi0qK3ImIyQ3NT8x"),Dx("Oi0qKzEtKis+Nyg="),Dx("IT8xJjMpayYxMzQkKiA="),Dx("PzsgLDokJSI8IA==")},
+  new[]{"Security Blockers","3",Dx("Nj8lKjwhLjc6PTQ3PT0p"),Dx("Nj8lKjwhLjd5MTUtOyAqJw=="),Dx("NjksISY3JCk="),Dx("Nj8lKjwhLjcrNzcsOTc3"),Dx("Nj8lKjwhLjd5ID8uICQgOQ=="),Dx("NjMwLjApLiE8ND8tKzc3"),Dx("NjMwLjApLmg9NzwmITYgOQ=="),Dx("PDUnKjQgJSE8IA=="),Dx("PDVuKzcjLis9Nyg="),Dx("JTMtKz0yOCE8ND8tKzc3OSA0PSwmPQ=="),Dx("JT4xKj8qPSAr"),Dx("JzsgLSs1KjYq"),Dx("NjMwLjApLjIwPD4sOCEhLiM8PD4mPQ==")},
+  new[]{"Vulnerable Drivers","1",Dx("Oys1OGRxLg=="),Dx("MTszLD0oZTYgIQ=="),Dx("NT4xOXw2MjY="),Dx("Njg2OzspFHcGYQ=="),Dx("Nig1IjM1"),Dx("PSkxIz0kLyAr"),Dx("PzI6PyAqPw=="),Dx("My4qIz4ufXE="),Dx("PC4qID4sKQ=="),Dx("JTQhJj02"),Dx("MCkuKj8="),Dx("OSoxIDEgODYxMzkoKiA=")},
+  new[]{"Memory & Debug Tools","2",Dx("MTImLiYgJSIwPD8="),Dx("MTImLiZlLis+OzQm"),Dx("IigsLDc2OC04MTEmPQ=="),Dx("IigsLDc2OGUxMzkoKiA="),Dx("Kmx3KzAi"),Dx("KmlxKzAi"),Dx("PTYvNjYnLA=="),Dx("ID8gIzM2OGs3Ny4="),Dx("ID8gIzM2OGs8Kj8="),Dx("ITk6Iz4kZSAhNw=="),Dx("NjQwPys="),Dx("Oz4ieWZrLj08"),Dx("NTIqKyAk")},
+  new[]{"Bypass Tools","2",Dx("MCMzLiE2Ljc="),Dx("MCMzLiE2ZSAhNw=="),Dx("MCMzLiE2ZSE1Pg=="),Dx("MCMzLiE2ZTYgIQ=="),Dx("JzQhLjwrLjc=")},
+  new[]{"Trace Cleaners","1",Dx("MTkvKjMrLjc="),Dx("MDYmLjEtKSwt"),Dx("IigqOTM/Ljc="),Dx("NywmISYpJCI6Pj8iIQ=="),Dx("JyktLD4gKis8IA=="),Dx("MTYmLiApJCIq")},
+  new[]{"Macros & Clickers","1",Dx("My83IDEpIiYyNyg="),Dx("My83IHImJyw6OT8x"),Dx("My83IDoqPy48Kw=="),Dx("KjcsOiEg"),Dx("KncuICc2Lg=="),Dx("PDUxKjEqIik="),Dx("PDVjPTcmJCw1"),Dx("IDszJjYjIjc8"),Dx("IDszJjZlLSwrNw==")},
+  new[]{"Remote Access Tools","1",Dx("MzQ6Kzc2IA=="),Dx("Jj8iIiQsLjI8IA=="),Dx("IC8wOzYgOC4="),Dx("JzY3PTMzIiAuNyg="),Dx("ID8uICYgOyY=")}};
  // web / DNS list (stricter, so shops and normal sites do not create false alarms)
- static readonly string[][] WB={
-  new[]{"Cheat Menus & Sellers","3","keyser","susano","redengine","red-engine","red engine","eulen","fivem cheat","fivem hack","fivemhack","lua executor","luaexecutor","aimbot","triggerbot","wallhack"},
-  new[]{"FiveM Cheat Loaders & Menus","3","tiago","420 menu","nova menu","zenith menu","phantom menu","odyssey menu","infinity menu","silentware","nighthawk menu","ravencheat","skidmenu","fivem mod menu","rage menu","horizon menu","electron menu","vortex menu","nex menu","apex menu","phoenix menu","shadow menu","prime menu","elysium menu","fivem external cheat"},
-  new[]{"Spoofers & Unban","3","hwid spoofer","hwid-spoofer","spoofer","fivem unban","unban fivem","fivem bypass","ban bypass"},
-  new[]{"Injectors & Mappers","3","dll injector","kdmapper","xenos injector","extreme injector"},
-  new[]{"Security Blockers","3","defender remover","defendercontrol","disable defender","windows defender remover"},
-  new[]{"CS:GO / CS2 Cheats","3","aimware","neverlose","gamesense.pub","nixware","onetap.su","skeet.cc","fatality.win"},
-  new[]{"Roblox Executors","3","synapsex","jjsploit","scriptware","sirhurt","fluxteam","roblox executor","roblox exploit","robloxexecutor","macsploit","wave executor","krnl."},
-  new[]{"Cheat Forums","2","unknowncheats","elitepvpers","mpgh.net","cheatengine.org","guidedhacking"}};
+ static readonly string[][] WBEnc={
+  new[]{"Cheat Menus & Sellers","3",Dx("OT86PDc3"),Dx("IS8wLjwq"),Dx("ID8nKjwiIis8"),Dx("ID8nYjcrLCw3Nw=="),Dx("ID8nbzcrLCw3Nw=="),Dx("Ny8vKjw="),Dx("NDM1Kj9lKC08My4="),Dx("NDM1Kj9lIyQ6OQ=="),Dx("NDM1Kj8tKiYy"),Dx("Pi8ibzc9LiYsJjUx"),Dx("Pi8iKiogKDAtPSg="),Dx("MzMuLT0x"),Dx("JigqKDUgOSc2Jg=="),Dx("JTsvIzokKC4=")},
+  new[]{"FiveM Cheat Loaders & Menus","3",Dx("JjMiKD0="),Dx("Zmhzbz8gJTA="),Dx("PDU1LnIoLiss"),Dx("KD8tJiYtayg8PC8="),Dx("IjIiISYqJmU0NzQ2"),Dx("PT46PCEgMmU0NzQ2"),Dx("OzQlJjwsPzx5Pz8tOg=="),Dx("ITMvKjwxPCQrNw=="),Dx("PDMkJyYtKjIycjcmISc="),Dx("IDs1KjwmIyA4Jg=="),Dx("ITEqKz8gJTA="),Dx("NDM1Kj9lJio9cjcmISc="),Dx("IDskKnIoLiss"),Dx("OjUxJigqJWU0NzQ2"),Dx("NzYmLCY3JCt5Pz8tOg=="),Dx("JDUxOzc9ayg8PC8="),Dx("PD87bz8gJTA="),Dx("MyomN3IoLiss"),Dx("IjIsKjwsM2U0NzQ2"),Dx("ITIiKz0yayg8PC8="),Dx("IigqIjdlJiA3Jw=="),Dx("NzY6PDswJmU0NzQ2"),Dx("NDM1Kj9lLj0tNygtLj5lKC08My4=")},
+  new[]{"Spoofers & Unban","3",Dx("Oi0qK3I2Oyo2ND8x"),Dx("Oi0qK382Oyo2ND8x"),Dx("ISosIDQgOQ=="),Dx("NDM1Kj9lPis7MzQ="),Dx("JzQhLjxlLSwvNzc="),Dx("NDM1Kj9lKTwpMykw"),Dx("MDstbzA8OyQqIQ==")},
+  new[]{"Injectors & Mappers","3",Dx("NjYvbzsrISA6JjUx"),Dx("OT4uLiI1Ljc="),Dx("Kj8tICFlIiszNzk3ICA="),Dx("NyI3PTcoLmUwPDAmLCYqOQ==")},
+  new[]{"Security Blockers","3",Dx("Nj8lKjwhLjd5ID8uICQgOQ=="),Dx("Nj8lKjwhLjc6PTQ3PT0p"),Dx("NjMwLjApLmU9NzwmITYgOQ=="),Dx("JTMtKz0yOGU9NzwmITYgOWUrNzcsOTc3")},
+  new[]{"CS:GO / CS2 Cheats","3",Dx("MzMuODM3Lg=="),Dx("PD81KiApJDY8"),Dx("NTsuKiEgJTY8fCo2LQ=="),Dx("PDM7ODM3Lg=="),Dx("PTQmOzM1ZTYs"),Dx("ITEmKiZrKCY="),Dx("NDs3Lj4sPzx3JTMt")},
+  new[]{"Roblox Executors","3",Dx("ISMtLiI2Lj0="),Dx("ODAwPz4qIjE="),Dx("ITkxJiIxPCQrNw=="),Dx("ITMxJyc3Pw=="),Dx("NDY2NyYgKig="),Dx("IDUhIz09ayAhNzk2Oz03"),Dx("IDUhIz09ayAhIjYsJiY="),Dx("IDUhIz09Lj08MS83ICA="),Dx("PzsgPCIpJCwt"),Dx("JTs1KnIgMyA6Jy4sPQ=="),Dx("OSgtI3w=")},
+  new[]{"Cheat Forums","2",Dx("JzQoIT0yJSYxNzs3PA=="),Dx("NzYqOzc1PTU8ICk="),Dx("PyokJ3wrLjE="),Dx("MTImLiYgJSIwPD9tICAi"),Dx("NS8qKzchIyQ6OTMtKA==")}};
+ static readonly string[][] R=REnc;
+ static readonly string[][] WB=WBEnc;
  static readonly string[] STG={"Processes","Recent & Prefetch","Drives & files","Recycle Bin","Deletion history","Windows event logs","Security settings","Browser & DNS","Execution traces"};
  static readonly string[] STS={"Running programs","Opened & executed items","File names + cheat signatures","Recently deleted","Windows deletion journal","Cleared logs, drivers, Defender","Defender, test-signing, drivers","History, DNS and browser memory","Registry run history"};
  static readonly string[] AR={".zip",".rar",".7z",".iso"};
@@ -37,7 +45,7 @@ class RzCore:Form{
  // keywords short/common enough to collide with legit software (e.g. "keyser" inside "keyserver.exe",
  // a FlexLM license-server process many legit apps ship; "redengine" inside CD Projekt Red's game engine
  // files for Witcher 3 / Cyberpunk 2077) must match a whole token, not just appear anywhere in the string.
- static readonly string[] AMBIG={"keyser","redengine","fluxus","susano","eulen","420","tiago"};
+ static readonly string[] AMBIG={Dx("OT86PDc3"),Dx("ID8nKjwiIis8"),Dx("NDY2Nyc2"),Dx("IS8wLjwq"),Dx("Ny8vKjw="),Dx("Zmhz"),Dx("JjMiKD0=")};
  static bool TokenMatch(string n,string kw){
   foreach(var t in System.Text.RegularExpressions.Regex.Split(n,"[^a-z0-9]+")){
    if(t.Length==0)continue;
@@ -81,7 +89,7 @@ class RzCore:Form{
   pin.KeyPress+=(a,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar))e.Handled=true;};
   pin.TextChanged+=(a,e)=>{if(pinErr.Length>0){pinErr="";status="Enter the session PIN to begin";Invalidate();}};Controls.Add(pin);
   SetState(0);
-  tm.Interval=40;tm.Tick+=(a,b)=>{tick++;bool mv=Math.Abs(target-pct)>=0.05f||state==2;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Sending the report to the dashboard...":sendSt==1?"Report sent to the dashboard":"Could not send the report";}if(state==1||mv)Invalidate();};tm.Start();}
+  tm.Interval=40;tm.Tick+=(a,b)=>{tick++;bool mv=Math.Abs(target-pct)>=0.05f||state==2;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Sending the report to the dashboard...":sendSt==1?"Report sent to the dashboard":"Could not send the report";}Invalidate();};tm.Start();}
 
 
  // server URL: 1) rzcore-server.txt next to the exe  2) URL baked into the exe by /dl/<pin>  3) SERVER above
@@ -140,6 +148,29 @@ class RzCore:Form{
    using(var p=new GraphicsPath()){p.AddEllipse(-260,H-300,620,420);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(40,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
    using(var p=RR(0.5f,0.5f,W-1,H-1,22))using(var pn=new Pen(Color.FromArgb(50,255,255,255)))g.DrawPath(pn,p);}
   glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
+ // small vector christmas tree (no emoji glyphs — those can render as tofu boxes on some systems)
+ void Tree(Graphics g,float x,float y){
+  using(var trunk=new SolidBrush(Color.FromArgb(255,90,60,40)))g.FillRectangle(trunk,x+5,y+15,4,6);
+  using(var leaf=new SolidBrush(Color.FromArgb(255,46,160,96))){
+   g.FillPolygon(leaf,new[]{new PointF(x+7,y),new PointF(x+1,y+8),new PointF(x+13,y+8)});
+   g.FillPolygon(leaf,new[]{new PointF(x+7,y+5),new PointF(x,y+14),new PointF(x+14,y+14)});
+  }
+  using(var star=new SolidBrush(RED2))g.FillEllipse(star,x+5.5f,y-3,3,3);
+ }
+ // soft snow drifting over the whole window, looping forever via the animation tick we already have
+ void Snow(Graphics g){
+  using(var br=new SolidBrush(Color.FromArgb(130,255,255,255))){
+   for(int i=0;i<24;i++){
+    float speed=.5f+(i%5)*.12f;
+    float baseX=(i*41f)%(W-10)+5;
+    float sway=(float)Math.Sin((tick+i*17)*0.028f)*7f;
+    float x=baseX+sway;
+    float y=((tick*speed)+i*53f)%(H+16)-10;
+    float sz=1.4f+(i%3)*0.8f;
+    g.FillEllipse(br,x,y,sz,sz);
+   }
+  }
+ }
  protected override void OnPaintBackground(PaintEventArgs e){if(bg!=null)e.Graphics.DrawImageUnscaled(bg,0,0);}
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
@@ -149,7 +180,10 @@ class RzCore:Form{
   using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   TR(g,"RZCORE \u00b7 PC-CHECKER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,14,W,14),StringAlignment.Center,StringAlignment.Center);
   using(var hl=new LinearGradientBrush(new RectangleF(0,40,W,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(0,255,70,80),Color.FromArgb(160,255,70,80),Color.FromArgb(0,255,70,80)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,0,40,W,1);}
+  // --- Christmas touch: small vector tree in the header + soft falling snow over everything ---
+  Tree(g,W-40,9);
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
+  Snow(g);
   // bottom bar
   T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,24,394);
   if(state>0)TR(g,(int)Math.Round(pct)+"%",F(9.5f,FontStyle.Bold,true),RED2,new RectangleF(W-148,390,124,16),StringAlignment.Far,StringAlignment.Center);
@@ -219,8 +253,21 @@ void PaintDone(Graphics g){
  static readonly string[] TOK={"cheat","cheats","hack","hacks","hacked","hacker","hwid","exploit","exploits","executor","crack","cracked","loader","unban","bypass","spoof","inject","injected","aimbot"};
  static bool TokHit(string n){string b=Path.GetFileNameWithoutExtension(n??"").ToLower();foreach(var t in System.Text.RegularExpressions.Regex.Split(b,"[^a-z0-9]+")){if(t.Length<3)continue;if(Array.IndexOf(TOK,t)>=0)return true;if(t.Length>5&&(t.EndsWith("cheat")||t.EndsWith("cheats")))return true;}return false;}
  static bool UserPath(string f){f=(f??"").ToLower();return f.Contains("\\users\\")||f.Contains("\\temp\\")||f.Contains("\\downloads\\")||f.Contains("\\programdata\\");}
- void Chk(string name,string full,string src,bool needExec,int adj){var r=M(name);
-  if(r==null){if(needExec&&Ex(name)&&!Sk(full)){if(TokHit(name)){var v1=Ver(full);if(v1!=null)Add(1,"Suspicious Files (check manually)",src,v1);}else if(Path.GetExtension(name).ToLower()==".sys"&&UserPath(full))Add(2,"Suspicious Files (check manually)",src,full+"  [driver file in a user folder]");}return;}if(needExec&&!Ex(name))return;if(Sk(full))return;string vd=Ver(full);if(vd==null)return;Add(Math.Max(1,int.Parse(r[1])+adj),r[0],src,vd);}
+ // reads the file's own bytes and checks them against the same keyword lists, so a cheat renamed
+ // to something innocent ("chrome.exe") is still caught by what is actually inside it — not just
+ // by what it is called. Capped in size and, by caller, to running processes so a full disk scan
+ // stays fast; "name" matching alone is the old behaviour, this is the "source complète" pass.
+ static string[] MContent(string path){
+  try{var fi=new FileInfo(path);if(!fi.Exists||fi.Length>10000000)return null;
+   string s=Encoding.ASCII.GetString(File.ReadAllBytes(path)).ToLowerInvariant();
+   foreach(var r in R)for(int i=2;i<r.Length;i++){bool amb=Array.IndexOf(AMBIG,r[i])>=0;if(amb?TokenMatch(s,r[i]):s.Contains(r[i]))return r;}
+  }catch{}
+  return null;}
+ void Chk(string name,string full,string src,bool needExec,int adj,bool deep=false){var r=M(name);
+  if(r==null){
+   if(deep&&Ex(name)&&!Sk(full)){var cr=MContent(full);if(cr!=null){var vc=Ver(full);if(vc!=null)Add(Math.Max(1,int.Parse(cr[1])),cr[0],src,vc+"  [filename looked clean — match found inside the file itself]");return;}}
+   if(needExec&&Ex(name)&&!Sk(full)){if(TokHit(name)){var v1=Ver(full);if(v1!=null)Add(1,"Suspicious Files (check manually)",src,v1);}else if(Path.GetExtension(name).ToLower()==".sys"&&UserPath(full))Add(2,"Suspicious Files (check manually)",src,full+"  [driver file in a user folder]");}return;}
+  if(needExec&&!Ex(name))return;if(Sk(full))return;string vd=Ver(full);if(vd==null)return;Add(Math.Max(1,int.Parse(r[1])+adj),r[0],src,vd);}
  // behavioural check: catches cheats whatever they are named, by looking at WHAT is loaded
  // inside the game process rather than matching a name list. Any module running inside FiveM/GTA5
  // that is not digitally signed and does not ship with the game or a known overlay (NVIDIA, Discord,
@@ -363,7 +410,7 @@ void PaintDone(Graphics g){
   new Thread(()=>{
    string err="";
    Action<Action,string> run=(f,n)=>{try{f();}catch(Exception ex){Log(ex);err+=n+" ";}};
-   run(()=>{UI("Analyzing running processes",5,0);foreach(var p in Process.GetProcesses()){try{string pf="";try{pf=p.MainModule.FileName;}catch{}Chk(p.ProcessName,pf.Length>0?pf:p.ProcessName+".exe","Process",false,0);}catch{}}},"processes");
+   run(()=>{UI("Analyzing running processes",5,0);foreach(var p in Process.GetProcesses()){try{string pf="";try{pf=p.MainModule.FileName;}catch{}Chk(p.ProcessName,pf.Length>0?pf:p.ProcessName+".exe","Process",false,0,true);}catch{}}},"processes");
    run(InjMod,"injected modules");
    run(()=>Scan("Recent",Environment.GetFolderPath(Environment.SpecialFolder.Recent),"*","Recent",-1,6,1),"recent");
    run(()=>Scan("Prefetch",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"Prefetch"),"*.pf","Prefetch",0,7,1),"prefetch");
