@@ -65,32 +65,31 @@ class RzCore:Form{
  Bitmap bg,glow;static void Log(Exception ex){lastErr=ex.GetType().Name+": "+ex.Message;try{File.AppendAllText(Path.Combine(Path.GetTempPath(),"rzcore-error.log"),DateTime.Now+" "+ex+"\r\n");}catch{}}
  Image logo;List<string[]> found=new List<string[]>();HashSet<string> seen=new HashSet<string>();
  TextBox pin=new TextBox();volatile bool done=false;volatile int sendSt=0;string sendMsg="",skipped="";static string lastErr="";
- int state=0,tick=0,stg=-1,hov=0;bool agree=false,sent=false;float pct=0,target=0;string status="Enter the session PIN to begin",pinV="";DateTime lastPing=DateTime.MinValue;
+ int state=0,tick=0,stg=-1,hov=0;bool agree=false,sent=false;float pct=0,target=0;string status="Enter the 6-digit session PIN to begin",pinV="";DateTime lastPing=DateTime.MinValue;
  System.Windows.Forms.Timer tm=new System.Windows.Forms.Timer();
  Dictionary<string,Font> fc=new Dictionary<string,Font>();
- static readonly Color RED=Color.FromArgb(245,43,53),RED2=Color.FromArgb(255,115,107),OK=Color.FromArgb(61,220,151),MU=Color.FromArgb(150,150,156),MU2=Color.FromArgb(96,96,102);
- readonly Rectangle rGo=new Rectangle(160,240,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,288,320,34),rClose=new Rectangle(20,15,10,10),rMin=new Rectangle(36,15,10,10);
+ static readonly Color RED=Color.FromArgb(245,38,52),RED2=Color.FromArgb(255,112,102),OK=Color.FromArgb(52,224,148),MU=Color.FromArgb(165,165,175),MU2=Color.FromArgb(102,102,112);
+ readonly Rectangle rGo=new Rectangle(150,256,280,44),rRetry=new Rectangle(130,254,150,42),rAgree=new Rectangle(125,312,330,34),rClose=new Rectangle(W-34,15,12,12),rMin=new Rectangle(W-54,15,12,12);
  [STAThread]static void Main(){try{if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true});return;}}catch{return;}
   Application.EnableVisualStyles();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
   Application.ThreadException+=(a,e)=>{Log(e.Exception);};AppDomain.CurrentDomain.UnhandledException+=(a,e)=>{Log(e.ExceptionObject as Exception??new Exception("unhandled"));};
   Application.Run(new RzCore());}
  Font F(float s,FontStyle st,bool mono){string k=s+"|"+st+"|"+mono;Font f;if(!fc.TryGetValue(k,out f))fc[k]=f=new Font(mono?"Consolas":"Segoe UI",s,st);return f;}
  static GraphicsPath RR(float x,float y,float w,float h,float r){var p=new GraphicsPath();p.AddArc(x,y,r*2,r*2,180,90);p.AddArc(x+w-r*2,y,r*2,r*2,270,90);p.AddArc(x+w-r*2,y+h-r*2,r*2,r*2,0,90);p.AddArc(x,y+h-r*2,r*2,r*2,90,90);p.CloseFigure();return p;}
- static Color SC(int s){return s>=3?Color.FromArgb(255,75,87):s==2?Color.FromArgb(255,138,61):Color.FromArgb(242,201,76);}
+ static Color SC(int s){return s>=3?Color.FromArgb(255,68,82):s==2?Color.FromArgb(255,142,60):Color.FromArgb(245,204,72);}
  static string SL(int s){return s>=3?"SEVERE":s==2?"HIGH":"MEDIUM";}
  static Color RC(string r){return r=="Severe"?SC(3):r=="High"?SC(2):r=="Medium"?SC(1):OK;}
  RzCore(){
-  Text="RzCore PC-Checker";FormBorderStyle=FormBorderStyle.None;ClientSize=new Size(W,H);StartPosition=FormStartPosition.CenterScreen;DoubleBuffered=true;BackColor=Color.Black;ForeColor=Color.White;Font=new Font("Segoe UI",9.5f);
+  Text="RzCore PC-Checker";FormBorderStyle=FormBorderStyle.None;ClientSize=new Size(W,H);StartPosition=FormStartPosition.CenterScreen;DoubleBuffered=true;BackColor=Color.FromArgb(7,7,9);ForeColor=Color.White;Font=new Font("Segoe UI",9.5f);
   try{var st=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");if(st!=null){logo=Image.FromStream(st);using(var bmp=new Bitmap(logo))Icon=Icon.FromHandle(bmp.GetHicon());}}catch{}
   try{var asm=Assembly.GetExecutingAssembly();lt=Image.FromStream(asm.GetManifestResourceStream("lt.png"));lp=Image.FromStream(asm.GetManifestResourceStream("lp.png"));}catch{lt=null;lp=null;}
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);
-  Region=new Region(RR(0,0,W,H,22));BuildCache();
-  pin.SetBounds(195,180,190,44);pin.MaxLength=6;pin.BorderStyle=BorderStyle.None;pin.TextAlign=HorizontalAlignment.Center;pin.Font=new Font("Consolas",20f,FontStyle.Bold);pin.BackColor=Color.FromArgb(16,16,18);pin.ForeColor=Color.White;
+  Region=new Region(RR(0,0,W,H,24));BuildCache();
+  pin.SetBounds(185,194,210,44);pin.MaxLength=6;pin.BorderStyle=BorderStyle.None;pin.TextAlign=HorizontalAlignment.Center;pin.Font=new Font("Consolas",22f,FontStyle.Bold);pin.BackColor=Color.FromArgb(14,14,17);pin.ForeColor=Color.White;
   pin.KeyPress+=(a,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar))e.Handled=true;};
-  pin.TextChanged+=(a,e)=>{if(pinErr.Length>0){pinErr="";status="Enter the session PIN to begin";Invalidate();}};Controls.Add(pin);
+  pin.TextChanged+=(a,e)=>{if(pinErr.Length>0){pinErr="";status="Enter the 6-digit session PIN to begin";Invalidate();}};Controls.Add(pin);
   SetState(0);
-  tm.Interval=40;tm.Tick+=(a,b)=>{tick++;bool mv=Math.Abs(target-pct)>=0.05f||state==2;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Sending the report to the dashboard...":sendSt==1?"Report sent to the dashboard":"Could not send the report";}Invalidate();};tm.Start();}
-
+  tm.Interval=35;tm.Tick+=(a,b)=>{tick++;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Uploading encrypted report to dashboard...":sendSt==1?"Report verified and delivered":"Transmission failed";}Invalidate();};tm.Start();}
 
  // server URL: 1) rzcore-server.txt next to the exe  2) URL baked into the exe by /dl/<pin>  3) SERVER above
  static string SRV=GetSrv();
@@ -101,7 +100,7 @@ class RzCore:Form{
  // ---- logo animation: black logo -> red "water" rises -> magnifier leaves, inspects the logo, comes back -> drains and restarts ----
  Image lt,lp;string pinErr="";bool checking=false;
  static ImageAttributes IA(float a,float or,float og,float ob,bool keep){float k=keep?1f:0f;var m=new ColorMatrix(new float[][]{new float[]{k,0,0,0,0},new float[]{0,k,0,0,0},new float[]{0,0,k,0,0},new float[]{0,0,0,a,0},new float[]{or,og,ob,0,1}});var ia=new ImageAttributes();ia.SetColorMatrix(m);return ia;}
- ImageAttributes aBlk=IA(1f,.07f,.07f,.08f,false),aHalf=IA(.5f,0,0,0,true),aLit=IA(1f,.2f,.14f,.14f,true);
+ ImageAttributes aBlk=IA(1f,.08f,.08f,.09f,false),aHalf=IA(.5f,0,0,0,true),aLit=IA(1f,.2f,.14f,.14f,true);
  static float Sm(float x){x=Math.Max(0f,Math.Min(1f,x));return x*x*(3-2*x);}
  static readonly float[][] KP={new[]{0f,0f},new[]{-110f,115f},new[]{-250f,135f},new[]{-345f,115f},new[]{-215f,80f},new[]{-80f,40f},new[]{0f,0f}};
  static void DL(Graphics g,Image im,ImageAttributes ia){g.DrawImage(im,new Rectangle(0,0,560,412),0,0,560,412,GraphicsUnit.Pixel,ia);}
@@ -124,16 +123,36 @@ class RzCore:Form{
   g.Restore(gs);}
  void SetState(int s){state=s;pin.Visible=(s==0);Invalidate();}
  // ---------------- painting ----------------
- void Card(Graphics g,float x,float y,float w,float h,float r,int a){using(var p=RR(x,y,w,h,r)){using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(a+10,255,255,255),Color.FromArgb(Math.Max(4,a-8),255,255,255),70f))g.FillPath(br,p);using(var pn=new Pen(Color.FromArgb(38,255,255,255)))g.DrawPath(pn,p);}}
+ void GlassPanel(Graphics g,float x,float y,float w,float h,float r,bool accentBorder){
+  using(var p=RR(x,y,w,h,r)){
+   using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(18,255,255,255),Color.FromArgb(6,255,255,255),90f))g.FillPath(br,p);
+   using(var pn=new Pen(accentBorder?Color.FromArgb(85,RED):Color.FromArgb(26,255,255,255),1f))g.DrawPath(pn,p);
+  }
+ }
+ void CornerBrackets(Graphics g,float x,float y,float w,float h,float len,Color c){
+  using(var pn=new Pen(c,1.6f)){
+   g.DrawLine(pn,x,y,x+len,y);g.DrawLine(pn,x,y,x,y+len);
+   g.DrawLine(pn,x+w,y,x+w-len,y);g.DrawLine(pn,x+w,y,x+w,y+len);
+   g.DrawLine(pn,x,y+h,x+len,y+h);g.DrawLine(pn,x,y+h,x,y+h-len);
+   g.DrawLine(pn,x+w,y+h,x+w-len,y+h);g.DrawLine(pn,x+w,y+h,x+w,y+h-len);
+  }
+ }
  void T(Graphics g,string t,Font f,Color c,float x,float y){using(var b=new SolidBrush(c))g.DrawString(t,f,b,x,y);}
  void TR(Graphics g,string t,Font f,Color c,RectangleF r,StringAlignment h,StringAlignment v){using(var b=new SolidBrush(c))g.DrawString(t,f,b,r,new StringFormat{Alignment=h,LineAlignment=v,Trimming=StringTrimming.EllipsisCharacter});}
  void Btn(Graphics g,Rectangle r,string t,bool primary,bool hover,bool enabled){
   using(var p=RR(r.X,r.Y,r.Width,r.Height,12)){
-   if(primary&&enabled){using(var br=new LinearGradientBrush(r,hover?Color.FromArgb(255,92,98):Color.FromArgb(255,70,80),Color.FromArgb(215,25,40),90f))g.FillPath(br,p);}
-   else using(var br=new SolidBrush(Color.FromArgb(hover?34:20,255,255,255)))g.FillPath(br,p);
-   using(var pn=new Pen(primary&&enabled?Color.FromArgb(120,255,150,150):Color.FromArgb(44,255,255,255)))g.DrawPath(pn,p);}
+   if(primary&&enabled){
+    if(hover){
+     using(var gl=RR(r.X-3,r.Y-3,r.Width+6,r.Height+6,14))using(var gbr=new SolidBrush(Color.FromArgb(40,RED)))g.FillPath(gbr,gl);
+    }
+    using(var br=new LinearGradientBrush(r,hover?Color.FromArgb(255,68,78):Color.FromArgb(235,34,48),Color.FromArgb(175,16,28),90f))g.FillPath(br,p);
+    using(var pn=new Pen(Color.FromArgb(hover?180:110,255,155,155),1.2f))g.DrawPath(pn,p);
+   }else{
+    using(var br=new SolidBrush(Color.FromArgb(hover?28:15,255,255,255)))g.FillPath(br,p);
+    using(var pn=new Pen(Color.FromArgb(hover?70:32,255,255,255),1f))g.DrawPath(pn,p);
+   }
+  }
   TR(g,t,F(10f,FontStyle.Bold,false),enabled?Color.White:MU2,r,StringAlignment.Center,StringAlignment.Center);}
- void Chip(Graphics g,string t,Color c,float x,float y,float w){using(var p=RR(x,y,w,26,13))using(var br=new SolidBrush(Color.FromArgb(34,c)))using(var pn=new Pen(Color.FromArgb(150,c))){g.FillPath(br,p);g.DrawPath(pn,p);}TR(g,t,F(8f,FontStyle.Bold,false),c,new RectangleF(x,y,w,26),StringAlignment.Center,StringAlignment.Center);}
  void Orb(Graphics g,float cx,float cy,float sc,float spd){
   float[] rd={24,42,62},sw={105,150,95},sp={3.4f,-2.2f,1.5f};
   if(glow!=null){float sz=300*sc/1.4f;g.DrawImage(glow,cx-sz/2,cy-sz/2,sz,sz);}
@@ -142,95 +161,177 @@ class RzCore:Form{
   using(var pn=new Pen(Color.FromArgb(255,190,170),2f*sc))g.DrawEllipse(pn,cx-5*sc,cy-5*sc,10*sc,10*sc);}
  void BuildCache(){
   bg=new Bitmap(W,H);using(var g=Graphics.FromImage(bg)){g.SmoothingMode=SmoothingMode.AntiAlias;
-   g.FillRectangle(Brushes.Black,0,0,W,H);
-   using(var pn=new Pen(Color.FromArgb(9,255,255,255))){for(int x=0;x<W;x+=60)g.DrawLine(pn,x,0,x,H);for(int y=0;y<H;y+=60)g.DrawLine(pn,0,y,W,y);}
-   using(var p=new GraphicsPath()){p.AddEllipse(W-520,-260,760,560);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(90,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
-   using(var p=new GraphicsPath()){p.AddEllipse(-260,H-300,620,420);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(40,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
-   using(var p=RR(0.5f,0.5f,W-1,H-1,22))using(var pn=new Pen(Color.FromArgb(50,255,255,255)))g.DrawPath(pn,p);}
-  glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
- // soft snow drifting over the whole window, looping forever via the animation tick we already have
- void Snow(Graphics g){
-  using(var br=new SolidBrush(Color.FromArgb(110,255,255,255))){
-   for(int i=0;i<18;i++){
-    float speed=.45f+(i%5)*.1f;
-    float baseX=(i*47f)%(W-10)+5;
-    float sway=(float)Math.Sin((tick+i*17)*0.025f)*6f;
-    float x=baseX+sway;
-    float y=((tick*speed)+i*53f)%(H+16)-10;
-    float sz=1.3f+(i%3)*0.7f;
-    g.FillEllipse(br,x,y,sz,sz);
-   }
+   using(var baseBr=new LinearGradientBrush(new Rectangle(0,0,W,H),Color.FromArgb(11,11,14),Color.FromArgb(5,5,7),90f))g.FillRectangle(baseBr,0,0,W,H);
+   // ambient top-center crimson spotlight
+   using(var p=new GraphicsPath()){p.AddEllipse(W/2-340,-220,680,440);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(75,220,24,38);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
+   // ambient bottom-right deep crimson glow
+   using(var p=new GraphicsPath()){p.AddEllipse(W-280,H-220,480,360);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(35,190,18,30);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
+   // clean outer frame border + subtle inner highlight
+   using(var p=RR(0.5f,0.5f,W-1,H-1,24))using(var pn=new Pen(Color.FromArgb(46,255,255,255),1f))g.DrawPath(pn,p);
+   using(var p=RR(1.5f,1.5f,W-3,H-3,23))using(var pn=new Pen(Color.FromArgb(32,RED),1f))g.DrawPath(pn,p);
   }
- }
+  glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(75,245,38,52);pg.SurroundColors=new[]{Color.FromArgb(0,245,38,52)};g.FillPath(pg,p);}}}}
  protected override void OnPaintBackground(PaintEventArgs e){if(bg!=null)e.Graphics.DrawImageUnscaled(bg,0,0);}
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-  // header: two small window-control dots top-left, centered brand tag, thin red hairline
-  using(var p=RR(rClose.X,rClose.Y,rClose.Width,rClose.Height,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  TR(g,"RZCORE \u00b7 PC-CHECKER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,14,W,14),StringAlignment.Center,StringAlignment.Center);
-  using(var hl=new LinearGradientBrush(new RectangleF(0,40,W,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(0,255,70,80),Color.FromArgb(160,255,70,80),Color.FromArgb(0,255,70,80)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,0,40,W,1);}
+  // ---- Sleek Tactical Header Bar ----
+  // Left brand emblem + title
+  using(var dotBr=new SolidBrush(RED))g.FillEllipse(dotBr,22,18,7,7);
+  using(var ringPn=new Pen(Color.FromArgb(90,RED),1.2f))g.DrawEllipse(ringPn,19,15,13,13);
+  T(g,"RZCORE",F(8.5f,FontStyle.Bold,true),Color.White,38,14);
+  T(g,"// FORENSIC ENGINE",F(7.5f,FontStyle.Bold,true),MU2,92,15);
+
+  // Right window controls (Minimize & Close)
+  using(var p=RR(rMin.X-3,rMin.Y-3,rMin.Width+6,rMin.Height+6,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(45,255,255,255):Color.FromArgb(14,255,255,255)))g.FillPath(br,p);
+  using(var pn=new Pen(hov==5?Color.White:MU,1.4f))g.DrawLine(pn,rMin.X+1,rMin.Y+rMin.Height/2f,rMin.X+rMin.Width-1,rMin.Y+rMin.Height/2f);
+
+  using(var p=RR(rClose.X-3,rClose.Y-3,rClose.Width+6,rClose.Height+6,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(14,255,255,255)))g.FillPath(br,p);
+  using(var pn=new Pen(hov==4?Color.White:MU,1.4f)){g.DrawLine(pn,rClose.X+2,rClose.Y+2,rClose.X+rClose.Width-2,rClose.Y+rClose.Height-2);g.DrawLine(pn,rClose.X+rClose.Width-2,rClose.Y+2,rClose.X+2,rClose.Y+rClose.Height-2);}
+
+  // Top divider with center crimson pulse
+  using(var hl=new LinearGradientBrush(new RectangleF(18,42,W-36,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(12,255,255,255),Color.FromArgb(170,RED),Color.FromArgb(12,255,255,255)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,18,42,W-36,1);}
+
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
-  Snow(g);
-  // bottom bar
-  T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,24,394);
-  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(9.5f,FontStyle.Bold,true),RED2,new RectangleF(W-148,390,124,16),StringAlignment.Far,StringAlignment.Center);
-  using(var p=RR(24,414,W-48,5,3))using(var br=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(br,p);
-  float w=(W-48)*pct/100f;if(w>=6)using(var p=RR(24,414,w,5,3))using(var br=new LinearGradientBrush(new RectangleF(24,414,w,5),Color.FromArgb(200,0,25),Color.FromArgb(255,150,145),0f))g.FillPath(br,p);}
- void PaintStart(Graphics g){
-  // badge: dashed outer ring + tinted fill, tilted a couple degrees — same mark language as the site
-  var gstA=g.Save();g.TranslateTransform(W/2f,100);g.RotateTransform(-2f);
-  using(var bp=RR(-82,-11,164,22,5)){
-   using(var fill=new LinearGradientBrush(new RectangleF(-82,-11,164,22),Color.FromArgb(40,RED.R,RED.G,RED.B),Color.FromArgb(8,RED.R,RED.G,RED.B),0f))g.FillPath(fill,bp);
-   using(var pn=new Pen(RED,1.3f))g.DrawPath(pn,bp);
+
+  // ---- Upgraded Bottom Telemetry & Energy Wave Progress Bar ----
+  float bx=26,by=412,bw=W-52,bh=4f;
+  // Status label + live scanning pulse dot
+  if(state==1){
+   float pulse=(float)(0.5+0.5*Math.Sin(tick*0.25));
+   using(var pb=new SolidBrush(Color.FromArgb((int)(120+135*pulse),RED)))g.FillEllipse(pb,bx,393,6,6);
+   T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU,bx+12,390);
+  }else{
+   T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,bx,390);
   }
-  using(var dp=RR(-88,-17,176,34,7))using(var dpen=new Pen(Color.FromArgb(80,RED.R,RED.G,RED.B),1f)){dpen.DashStyle=System.Drawing.Drawing2D.DashStyle.Dash;g.DrawPath(dpen,dp);}
-  TR(g,"AUTHENTICATION",F(7.5f,FontStyle.Bold,true),RED2,new RectangleF(-82,-6,164,12),StringAlignment.Center,StringAlignment.Center);
-  g.Restore(gstA);
-  TR(g,"Start your scan",F(19f,FontStyle.Bold,false),Color.White,new RectangleF(0,112,W,28),StringAlignment.Center,StringAlignment.Center);
-  TR(g,"Enter the session PIN from your reviewer, accept the checks and start.",F(9f,FontStyle.Regular,false),MU,new RectangleF(90,142,W-180,36),StringAlignment.Center,StringAlignment.Near);
-  using(var p=RR(pin.Left-3,pin.Top-3,pin.Width+6,pin.Height+6,13))using(var br=new SolidBrush(Color.FromArgb(16,16,18)))using(var pn=new Pen((pin.Focused||pinErr.Length>0)?Color.FromArgb(200,RED):Color.FromArgb(50,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  if(pinErr.Length>0)TR(g,pinErr,F(9f,FontStyle.Bold,false),RED2,new RectangleF(0,pin.Bottom+8,W,14),StringAlignment.Center,StringAlignment.Center);
-  Btn(g,rGo,"Start scan",true,hov==1,true);
-  // consent (compact single row, still required before Start works)
+  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(9.5f,FontStyle.Bold,true),RED2,new RectangleF(W-150,386,124,18),StringAlignment.Far,StringAlignment.Center);
+
+  // Track background
+  using(var p=RR(bx,by,bw,bh,2f))using(var br=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(br,p);
+
+  float w=bw*pct/100f;
+  if(w>=4f){
+   float waveLen=Math.Min(82f,w*0.36f);
+   float solidW=Math.Max(0f,w-waveLen*0.65f);
+
+   // Ambient neon bloom under active progress
+   using(var gl=new Pen(Color.FromArgb(46,RED),10f)){gl.StartCap=gl.EndCap=LineCap.Round;g.DrawLine(gl,bx+2,by+bh/2f,bx+w-2,by+bh/2f);}
+
+   // Core gradient bar
+   if(solidW>=4f){
+    using(var p=RR(bx,by,solidW,bh,2f))
+    using(var br=new LinearGradientBrush(new RectangleF(bx,by,solidW,bh),Color.FromArgb(205,12,28),Color.FromArgb(255,130,120),0f))
+     g.FillPath(br,p);
+   }
+
+   // Dual intertwined energy plasma wave at the tip
+   if(w>18f){
+    float wx0=bx+Math.Max(0f,w-waveLen),wx1=bx+w,span=wx1-wx0;
+    int steps=30;
+    var pts1=new PointF[steps+1];
+    var pts2=new PointF[steps+1];
+    float midY=by+bh/2f,phase=tick*0.24f;
+    for(int i=0;i<=steps;i++){
+     float t=i/(float)steps;
+     float env=(float)Math.Sin(t*Math.PI);
+     float amp=5.4f*env;
+     float osc=(float)Math.Sin(t*Math.PI*1.35f-phase);
+     float x=wx0+span*t;
+     pts1[i]=new PointF(x,midY+amp*osc);
+     pts2[i]=new PointF(x,midY-amp*osc);
+    }
+    using(var wGlow=new Pen(Color.FromArgb(80,255,65,65),4.5f))
+    using(var wCore=new Pen(Color.FromArgb(250,255,155,145),1.5f)){
+     wGlow.StartCap=wGlow.EndCap=wCore.StartCap=wCore.EndCap=LineCap.Round;
+     g.DrawCurve(wGlow,pts1);g.DrawCurve(wGlow,pts2);
+     g.DrawCurve(wCore,pts1);g.DrawCurve(wCore,pts2);
+    }
+   }
+  }}
+ void PaintStart(Graphics g){
+  // Outer glass card container for clean visual hierarchy
+  GlassPanel(g,76,68,W-152,292,18,false);
+  CornerBrackets(g,76,68,W-152,292,14,Color.FromArgb(130,RED));
+
+  // Tactical pill badge
+  using(var bp=RR(W/2f-76,84,152,22,11)){
+   using(var fill=new SolidBrush(Color.FromArgb(28,RED)))g.FillPath(fill,bp);
+   using(var pn=new Pen(Color.FromArgb(130,RED),1f))g.DrawPath(pn,bp);
+  }
+  TR(g,"SESSION VERIFICATION",F(7f,FontStyle.Bold,true),RED2,new RectangleF(W/2f-76,84,152,22),StringAlignment.Center,StringAlignment.Center);
+
+  TR(g,"Initialize System Scan",F(18.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,114,W,28),StringAlignment.Center,StringAlignment.Center);
+  TR(g,"Enter the 6-digit PIN provided by your reviewer to authorize diagnostics.",F(8.8f,FontStyle.Regular,false),MU,new RectangleF(96,144,W-192,34),StringAlignment.Center,StringAlignment.Near);
+
+  // Recessed PIN input frame with tactical corner ticks
+  RectangleF pinBox=new RectangleF(pin.Left-6,pin.Top-4,pin.Width+12,pin.Height+8);
+  using(var p=RR(pinBox.X,pinBox.Y,pinBox.Width,pinBox.Height,12))
+  using(var br=new SolidBrush(Color.FromArgb(14,14,17)))
+  using(var pn=new Pen((pin.Focused||pinErr.Length>0)?Color.FromArgb(220,RED):Color.FromArgb(45,255,255,255),1.2f)){
+   g.FillPath(br,p);g.DrawPath(pn,p);
+  }
+  if(pinErr.Length>0)TR(g,pinErr,F(8.5f,FontStyle.Bold,false),RED2,new RectangleF(0,pin.Bottom+6,W,14),StringAlignment.Center,StringAlignment.Center);
+
+  Btn(g,rGo,"START DIAGNOSTIC SCAN",true,hov==1,true);
+
+  // Consent checkbox row
   var cr=rAgree;
-  using(var p=RR(cr.X+1,cr.Y+9,16,16,5)){using(var br=new SolidBrush(agree?RED:Color.FromArgb(20,255,255,255)))g.FillPath(br,p);using(var pn=new Pen(agree?RED2:Color.FromArgb(90,255,255,255)))g.DrawPath(pn,p);}
-  if(agree)using(var pn=new Pen(Color.White,1.8f)){g.DrawLines(pn,new[]{new PointF(cr.X+5,cr.Y+17),new PointF(cr.X+8,cr.Y+20.5f),new PointF(cr.X+14,cr.Y+13)});}
-  TR(g,"I agree to this PC scan \u2014 only suspicious matches are sent to your reviewer. Nothing else leaves your PC.",F(8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+24,cr.Y+2,cr.Width-24,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
+  using(var p=RR(cr.X+2,cr.Y+8,16,16,5)){
+   using(var br=new SolidBrush(agree?RED:Color.FromArgb(18,255,255,255)))g.FillPath(br,p);
+   using(var pn=new Pen(agree?RED2:Color.FromArgb(80,255,255,255)))g.DrawPath(pn,p);
+  }
+  if(agree)using(var pn=new Pen(Color.White,1.8f)){g.DrawLines(pn,new[]{new PointF(cr.X+6,cr.Y+16),new PointF(cr.X+9,cr.Y+19.5f),new PointF(cr.X+15,cr.Y+12)});}
+  TR(g,"I consent to this PC check — only suspicious detections are transmitted to the reviewer.",F(7.8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+25,cr.Y+2,cr.Width-25,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
  void PaintScan(Graphics g){
-  if(lt!=null&&lp!=null)LogoAnim(g,180,91,.3929f);else Orb(g,W/2f,170,1f,1f);
-  TR(g,"Scanning your PC",F(12.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,267,W,20),StringAlignment.Center,StringAlignment.Center);
-  TR(g,status,F(8.5f,FontStyle.Regular,false),MU,new RectangleF(100,289,W-200,24),StringAlignment.Center,StringAlignment.Near);
-  float sx=100,sy=325,sw=(W-200-8f*(STG.Length-1))/STG.Length;
-  for(int i=0;i<STG.Length;i++){bool done=i<stg,act=i==stg;Color c=done?OK:act?RED:Color.FromArgb(40,255,255,255);
-   using(var br=new SolidBrush(c))g.FillRectangle(br,sx+i*(sw+8f),sy,sw,4);}}
-void PaintDone(Graphics g){
-  float cx=W/2f,cy=130;bool ok=sendSt==1,bad=sendSt==2;Color c=bad?RED:ok?OK:RED2;
-  using(var br=new SolidBrush(Color.FromArgb(24,c)))g.FillEllipse(br,cx-35,cy-35,70,70);
-  using(var pn=new Pen(Color.FromArgb(140,c),2.4f))g.DrawEllipse(pn,cx-35,cy-35,70,70);
-  using(var pn=new Pen(c,3.4f)){pn.StartCap=pn.EndCap=LineCap.Round;pn.LineJoin=LineJoin.Round;
-   if(ok)g.DrawLines(pn,new[]{new PointF(cx-13,cy+1),new PointF(cx-4,cy+11),new PointF(cx+14,cy-10)});
-   else if(bad){g.DrawLine(pn,cx-11,cy-11,cx+11,cy+11);g.DrawLine(pn,cx+11,cy-11,cx-11,cy+11);}
-   else g.DrawArc(pn,cx-19,cy-19,38,38,tick*9,250);}
-  TR(g,ok?"Scan complete":bad?"Could not send the report":"Sending the report...",F(15.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,180,W,26),StringAlignment.Center,StringAlignment.Center);
-  string sub=ok?"Report sent to your reviewer's dashboard.":bad?(sendMsg.Length>90?sendMsg.Substring(0,90):sendMsg)+" Check your connection, then try again.":"Please keep this window open for a moment.";
-  TR(g,sub,F(9f,FontStyle.Regular,false),MU,new RectangleF(100,206,W-200,28),StringAlignment.Center,StringAlignment.Near);
+  // Subtle circular radar halo behind the animated logo
+  float cx=W/2f,cy=168;
+  using(var r1=new Pen(Color.FromArgb(20,255,255,255),1f))g.DrawEllipse(r1,cx-92,cy-92,184,184);
+  using(var r2=new Pen(Color.FromArgb(35,RED),1f)){r2.DashStyle=DashStyle.Dash;g.DrawEllipse(r2,cx-112,cy-112,224,224);}
+
+  if(lt!=null&&lp!=null)LogoAnim(g,180,82,.3929f);else Orb(g,cx,cy,1f,1f);
+
+  // Status pill card
+  GlassPanel(g,105,272,W-210,64,14,false);
+  TR(g,"SCANNING SYSTEM ARTIFACTS",F(11.5f,FontStyle.Bold,false),Color.White,new RectangleF(105,280,W-210,20),StringAlignment.Center,StringAlignment.Center);
+  TR(g,status,F(8.5f,FontStyle.Regular,false),MU,new RectangleF(115,303,W-230,22),StringAlignment.Center,StringAlignment.Center);
+ }
+ void PaintDone(Graphics g){
+  GlassPanel(g,76,66,W-152,298,18,sendSt==2);
+  CornerBrackets(g,76,66,W-152,298,14,sendSt==2?RED:sendSt==1?OK:RED2);
+
+  float cx=W/2f,cy=124;bool ok=sendSt==1,bad=sendSt==2;Color c=bad?RED:ok?OK:RED2;
+  using(var br=new SolidBrush(Color.FromArgb(24,c)))g.FillEllipse(br,cx-32,cy-32,64,64);
+  using(var pn=new Pen(Color.FromArgb(150,c),2.2f))g.DrawEllipse(pn,cx-32,cy-32,64,64);
+  using(var pn=new Pen(c,3.2f)){pn.StartCap=pn.EndCap=LineCap.Round;pn.LineJoin=LineJoin.Round;
+   if(ok)g.DrawLines(pn,new[]{new PointF(cx-12,cy+1),new PointF(cx-3,cy+10),new PointF(cx+13,cy-9)});
+   else if(bad){g.DrawLine(pn,cx-10,cy-10,cx+10,cy+10);g.DrawLine(pn,cx+10,cy-10,cx-10,cy+10);}
+   else g.DrawArc(pn,cx-18,cy-18,36,36,tick*9,250);}
+
+  TR(g,ok?"Scan Complete":bad?"Transmission Failed":"Finalizing Report...",F(15.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,168,W,26),StringAlignment.Center,StringAlignment.Center);
+  string sub=ok?"Diagnostic report securely delivered to reviewer.":bad?(sendMsg.Length>85?sendMsg.Substring(0,85):sendMsg)+" Check connection & retry.":"Encrypting and uploading results...";
+  TR(g,sub,F(8.8f,FontStyle.Regular,false),MU,new RectangleF(100,195,W-200,24),StringAlignment.Center,StringAlignment.Near);
+
   if(ok){
-   int sv=Cnt(3),hi=Cnt(2),me=Cnt(1);float chx=130,chw=(W-260-16f)/3f,chy=250,chh=50;
+   int sv=Cnt(3),hi=Cnt(2),me=Cnt(1);float chx=120,chw=(W-240-16f)/3f,chy=234,chh=54;
    string[] lbl={"SEVERE","HIGH","MEDIUM"};int[] nn={sv,hi,me};Color[] cc={SC(3),SC(2),SC(1)};
-   for(int i=0;i<3;i++){float x=chx+i*(chw+8f);using(var p=RR(x,chy,chw,chh,11))using(var br=new SolidBrush(Color.FromArgb(9,255,255,255)))using(var pn=new Pen(Color.FromArgb(22,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-    TR(g,nn[i].ToString(),F(16f,FontStyle.Bold,false),cc[i],new RectangleF(x,chy+6,chw,22),StringAlignment.Center,StringAlignment.Center);
-    TR(g,lbl[i],F(6.5f,FontStyle.Bold,true),MU2,new RectangleF(x,chy+29,chw,14),StringAlignment.Center,StringAlignment.Center);}
-   using(var pn=new Pen(Color.FromArgb(22,255,255,255)))g.DrawLine(pn,130,312,W-130,312);
-   Btn(g,CloseR(),"Close",true,hov==3,true);
+   for(int i=0;i<3;i++){
+    float x=chx+i*(chw+8f);
+    using(var p=RR(x,chy,chw,chh,11))
+    using(var br=new SolidBrush(Color.FromArgb(14,cc[i])))
+    using(var pn=new Pen(Color.FromArgb(55,cc[i]),1f)){g.FillPath(br,p);g.DrawPath(pn,p);}
+    TR(g,nn[i].ToString(),F(16.5f,FontStyle.Bold,false),cc[i],new RectangleF(x,chy+6,chw,24),StringAlignment.Center,StringAlignment.Center);
+    TR(g,lbl[i],F(6.5f,FontStyle.Bold,true),MU,new RectangleF(x,chy+31,chw,14),StringAlignment.Center,StringAlignment.Center);
+   }
+   Btn(g,CloseR(),"CLOSE CLIENT",true,hov==3,true);
   }else if(bad){
-   Btn(g,rRetry,"Retry",true,hov==2,true);
-   Btn(g,CloseR(),"Close",false,hov==3,false);
-  }else Btn(g,CloseR(),"Close",false,hov==3,false);}
- Rectangle CloseR(){return sendSt==2?new Rectangle(300,250,150,40):new Rectangle(130,326,320,40);}
+   Btn(g,rRetry,"RETRY UPLOAD",true,hov==2,true);
+   Btn(g,CloseR(),"CLOSE",false,hov==3,false);
+  }else Btn(g,CloseR(),"PLEASE WAIT",false,hov==3,false);}
+ Rectangle CloseR(){return sendSt==2?new Rectangle(300,254,150,42):new Rectangle(120,304,W-240,42);}
  int Hit(Point p){
-  if(rClose.Contains(p))return 4;if(rMin.Contains(p))return 5;
+  Rectangle rC=new Rectangle(rClose.X-4,rClose.Y-4,rClose.Width+8,rClose.Height+8);
+  Rectangle rM=new Rectangle(rMin.X-4,rMin.Y-4,rMin.Width+8,rMin.Height+8);
+  if(rC.Contains(p))return 4;if(rM.Contains(p))return 5;
   if(state==0){if(rGo.Contains(p))return 1;if(rAgree.Contains(p))return 6;}
   if(state==2){if(sendSt==2&&rRetry.Contains(p))return 2;if(CloseR().Contains(p))return 3;}
   return 0;}
