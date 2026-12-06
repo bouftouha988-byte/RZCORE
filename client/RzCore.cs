@@ -148,25 +148,16 @@ class RzCore:Form{
    using(var p=new GraphicsPath()){p.AddEllipse(-260,H-300,620,420);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(40,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
    using(var p=RR(0.5f,0.5f,W-1,H-1,22))using(var pn=new Pen(Color.FromArgb(50,255,255,255)))g.DrawPath(pn,p);}
   glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
- // small vector christmas tree (no emoji glyphs — those can render as tofu boxes on some systems)
- void Tree(Graphics g,float x,float y){
-  using(var trunk=new SolidBrush(Color.FromArgb(255,90,60,40)))g.FillRectangle(trunk,x+5,y+15,4,6);
-  using(var leaf=new SolidBrush(Color.FromArgb(255,46,160,96))){
-   g.FillPolygon(leaf,new[]{new PointF(x+7,y),new PointF(x+1,y+8),new PointF(x+13,y+8)});
-   g.FillPolygon(leaf,new[]{new PointF(x+7,y+5),new PointF(x,y+14),new PointF(x+14,y+14)});
-  }
-  using(var star=new SolidBrush(RED2))g.FillEllipse(star,x+5.5f,y-3,3,3);
- }
  // soft snow drifting over the whole window, looping forever via the animation tick we already have
  void Snow(Graphics g){
-  using(var br=new SolidBrush(Color.FromArgb(130,255,255,255))){
-   for(int i=0;i<24;i++){
-    float speed=.5f+(i%5)*.12f;
-    float baseX=(i*41f)%(W-10)+5;
-    float sway=(float)Math.Sin((tick+i*17)*0.028f)*7f;
+  using(var br=new SolidBrush(Color.FromArgb(110,255,255,255))){
+   for(int i=0;i<18;i++){
+    float speed=.45f+(i%5)*.1f;
+    float baseX=(i*47f)%(W-10)+5;
+    float sway=(float)Math.Sin((tick+i*17)*0.025f)*6f;
     float x=baseX+sway;
     float y=((tick*speed)+i*53f)%(H+16)-10;
-    float sz=1.4f+(i%3)*0.8f;
+    float sz=1.3f+(i%3)*0.7f;
     g.FillEllipse(br,x,y,sz,sz);
    }
   }
@@ -180,8 +171,6 @@ class RzCore:Form{
   using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   TR(g,"RZCORE \u00b7 PC-CHECKER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,14,W,14),StringAlignment.Center,StringAlignment.Center);
   using(var hl=new LinearGradientBrush(new RectangleF(0,40,W,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(0,255,70,80),Color.FromArgb(160,255,70,80),Color.FromArgb(0,255,70,80)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,0,40,W,1);}
-  // --- Christmas touch: small vector tree in the header + soft falling snow over everything ---
-  Tree(g,W-40,9);
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
   Snow(g);
   // bottom bar
@@ -190,7 +179,15 @@ class RzCore:Form{
   using(var p=RR(24,414,W-48,5,3))using(var br=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(br,p);
   float w=(W-48)*pct/100f;if(w>=6)using(var p=RR(24,414,w,5,3))using(var br=new LinearGradientBrush(new RectangleF(24,414,w,5),Color.FromArgb(200,0,25),Color.FromArgb(255,150,145),0f))g.FillPath(br,p);}
  void PaintStart(Graphics g){
-  TR(g,"AUTHENTICATION",F(7.5f,FontStyle.Bold,true),RED2,new RectangleF(0,94,W,12),StringAlignment.Center,StringAlignment.Center);
+  // badge: dashed outer ring + tinted fill, tilted a couple degrees — same mark language as the site
+  var gstA=g.Save();g.TranslateTransform(W/2f,100);g.RotateTransform(-2f);
+  using(var bp=RR(-82,-11,164,22,5)){
+   using(var fill=new LinearGradientBrush(new RectangleF(-82,-11,164,22),Color.FromArgb(40,RED.R,RED.G,RED.B),Color.FromArgb(8,RED.R,RED.G,RED.B),0f))g.FillPath(fill,bp);
+   using(var pn=new Pen(RED,1.3f))g.DrawPath(pn,bp);
+  }
+  using(var dp=RR(-88,-17,176,34,7))using(var dpen=new Pen(Color.FromArgb(80,RED.R,RED.G,RED.B),1f)){dpen.DashStyle=System.Drawing.Drawing2D.DashStyle.Dash;g.DrawPath(dpen,dp);}
+  TR(g,"AUTHENTICATION",F(7.5f,FontStyle.Bold,true),RED2,new RectangleF(-82,-6,164,12),StringAlignment.Center,StringAlignment.Center);
+  g.Restore(gstA);
   TR(g,"Start your scan",F(19f,FontStyle.Bold,false),Color.White,new RectangleF(0,112,W,28),StringAlignment.Center,StringAlignment.Center);
   TR(g,"Enter the session PIN from your reviewer, accept the checks and start.",F(9f,FontStyle.Regular,false),MU,new RectangleF(90,142,W-180,36),StringAlignment.Center,StringAlignment.Near);
   using(var p=RR(pin.Left-3,pin.Top-3,pin.Width+6,pin.Height+6,13))using(var br=new SolidBrush(Color.FromArgb(16,16,18)))using(var pn=new Pen((pin.Focused||pinErr.Length>0)?Color.FromArgb(200,RED):Color.FromArgb(50,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
@@ -258,7 +255,7 @@ void PaintDone(Graphics g){
  // by what it is called. Capped in size and, by caller, to running processes so a full disk scan
  // stays fast; "name" matching alone is the old behaviour, this is the "source complète" pass.
  static string[] MContent(string path){
-  try{var fi=new FileInfo(path);if(!fi.Exists||fi.Length>10000000)return null;
+  try{var fi=new FileInfo(path);if(!fi.Exists||fi.Length>30000000)return null;
    string s=Encoding.ASCII.GetString(File.ReadAllBytes(path)).ToLowerInvariant();
    foreach(var r in R)for(int i=2;i<r.Length;i++){bool amb=Array.IndexOf(AMBIG,r[i])>=0;if(amb?TokenMatch(s,r[i]):s.Contains(r[i]))return r;}
   }catch{}
@@ -272,7 +269,7 @@ void PaintDone(Graphics g){
  // inside the game process rather than matching a name list. Any module running inside FiveM/GTA5
  // that is not digitally signed and does not ship with the game or a known overlay (NVIDIA, Discord,
  // Steam, OBS...) is flagged for manual review, even if we have never seen that file name before.
- static readonly string[] GAME_PROC={"fivem","gta5","gta5_enhanced","citizenfx","rdr2"};
+ static readonly string[] GAME_PROC={"fivem","gta5","gta5_enhanced","citizenfx","rdr2","csgo","cs2","robloxplayerbeta","roblox"};
  static readonly string[] SAFE_DIR={"\\windows\\system32\\","\\windows\\syswow64\\","\\windows\\winsxs\\","\\nvidia corporation\\","\\steam\\","\\discord\\","\\msi afterburner\\","\\rtss\\","\\razer\\","\\obs studio\\","\\epic games\\","\\riot vanguard\\","\\logitech\\"};
  static bool Signed(string f){try{return System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(f)!=null;}catch{return false;}}
  void InjMod(){

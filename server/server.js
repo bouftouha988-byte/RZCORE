@@ -43,7 +43,12 @@ const body=r=>new Promise(ok=>{let d='';r.on('data',c=>{d+=c;if(d.length>1e6){r.
 const risk=f=>{const w=f.reduce((a,x)=>a+x.sev,0),m=Math.max(0,...f.map(x=>x.sev));return w>=6?'Severe':(m>=3||w>=4)?'High':w>=2?'Medium':'Low'};
 const hits={};const limited=ip=>{const n=Date.now(),a=(hits[ip]=(hits[ip]||[]).filter(t=>n-t<6e4));a.push(n);return a.length>120};
 const isStaff=u=>!!u&&(u.role==='owner'||u.role==='founder');
-const hasAccess=u=>!!u&&(!REQUIRE_PLAN||isStaff(u)||!!(u.plan&&(u.plan.exp===0||u.plan.exp>Date.now())));
+// a customer's own plan, independent of any crew membership — the thing that actually expires
+const hasOwnPlan=u=>!!u&&!!(u.plan&&(u.plan.exp===0||u.plan.exp>Date.now()));
+// up to 3 crew members can use a paying customer's plan to run checks; this is computed live off
+// the boss's own plan every time, so when the boss's plan expires the whole crew loses access at
+// the same instant — nothing to separately "remove", it just stops being true.
+const hasAccess=u=>!!u&&(!REQUIRE_PLAN||isStaff(u)||hasOwnPlan(u)||(!!u.crewOf&&hasOwnPlan(db.users[u.crewOf])));
 const canGrant=(a,t)=>isStaff(a)&&t.role!=='owner'&&t.id!==a.id;
 const canRemove=(a,t)=>isStaff(a)&&a.id!==t.id&&(t.role==='owner'?(a.role==='founder'&&FOUNDER_CAN_REMOVE_OWNER):true);
 const pub=(u,a)=>({id:u.id,name:u.name,avatar:u.avatar||'',role:u.role,exp:u.plan?u.plan.exp:null,active:hasAccess(u),pending:!!u.pending,removable:a?canRemove(a,u):false});
@@ -97,7 +102,7 @@ const srv=http.createServer(async(req,res)=>{
  if(['/logo.png','/lt.png','/lp.png','/rzlogo.js'].includes(p)){const f=path.join(__dirname,'public',p);if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':p.endsWith('.png')?'image/png':p.endsWith('.js')?'application/javascript':'application/octet-stream'});return fs.createReadStream(f).pipe(res)}res.writeHead(404);return res.end('Not found')}
  if(!p.startsWith('/api/')){res.writeHead(404);return res.end('Not found')}
  if(limited(ip))return send(res,429,{error:'Too many requests'});
- if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id)}:null,pub:pubUrl(),storage:STORE,support:SUPPORT});
+ if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id),crewOf:me.crewOf||null,crewCount:(me.crew||[]).length}:null,pub:pubUrl(),storage:STORE,support:SUPPORT});
  if(p==='/api/pin-info'){const pn=PIN(u.searchParams.get('pin'));if(!pn||pn.used||pn.exp<Date.now())return send(res,404,{error:'expired'});const usr=db.users[pn.by]||{};return send(res,200,{pin:u.searchParams.get('pin'),name:pn.name||usr.name||'',game:pn.game||'FiveM',avatar:usr.avatar||'',banner:usr.banner||''})}
  if(p==='/api/scans'){if(!me)return send(res,401,{});
   return send(res,200,{scans:db.scans.filter(s=>isStaff(me)||s.by===me.id).slice(-100).reverse().map(s=>({...s,name:(PIN(s.pin)||{}).name||'',score:score(s.discord)})),pins:Object.entries(db.pins).filter(([,v])=>!v.used&&v.exp>Date.now()&&(isStaff(me)||v.by===me.id)).map(([k,v])=>({pin:k,game:v.game,name:v.name||'',exp:v.exp}))})}
@@ -159,6 +164,27 @@ const srv=http.createServer(async(req,res)=>{
   if(!canRemove(me,t))return send(res,403,{error:t.role==='owner'?'Only the owner role is protected from founders':'You cannot remove this account'});
   if(t.role==='owner')t.demoted=true;
   t.role='user';t.plan=null;if(!await commit(res))return;return send(res,200,{ok:true})}
+ if(p==='/api/crew'){if(!me)return send(res,401,{error:'Sign in first'});
+  if(me.crewOf){const boss=db.users[me.crewOf]||null;return send(res,200,{isCrew:true,boss:boss?{id:boss.id,name:boss.name,avatar:boss.avatar||'',active:hasOwnPlan(boss)}:null})}
+  const list=(me.crew||[]).map(id=>{const t=db.users[id];return t?{id:t.id,name:t.name,avatar:t.avatar||''}:{id,name:'Discord '+id.slice(-4),avatar:''}});
+  return send(res,200,{isCrew:false,max:3,ownPlan:hasOwnPlan(me),members:list})}
+ if(p==='/api/crew/add'){if(!me)return send(res,401,{error:'Sign in first'});if(!hasOwnPlan(me))return send(res,403,{error:'You need your own active plan to add crew'});
+  const b=await body(req),id=String(b.id||'').trim();
+  if(!/^\d{15,22}$/.test(id))return send(res,400,{error:'Enter a valid Discord ID (17 to 19 digits)'});
+  if(id===me.id)return send(res,400,{error:"That's your own account"});
+  me.crew=me.crew||[];
+  if(me.crew.includes(id))return send(res,409,{error:'Already in your crew'});
+  if(me.crew.length>=3)return send(res,409,{error:'Crew is full (3 max). Remove someone first.'});
+  const t=db.users[id]||(db.users[id]={id,name:'Discord '+id.slice(-4),avatar:'',role:'user',via:'discord',pending:true});
+  if(t.pending){const l=await lookup(id);if(l.name){t.name=l.name;t.avatar=l.avatar||''}}
+  if(t.crewOf&&t.crewOf!==me.id)return send(res,409,{error:'That account is already in someone else\'s crew'});
+  t.crewOf=me.id;me.crew.push(id);
+  if(!await commit(res))return;return send(res,200,{ok:true,member:{id:t.id,name:t.name,avatar:t.avatar||''}})}
+ if(p==='/api/crew/remove'){if(!me)return send(res,401,{error:'Sign in first'});
+  const b=await body(req),id=String(b.id||'').trim();
+  me.crew=(me.crew||[]).filter(x=>x!==id);
+  const t=db.users[id];if(t&&t.crewOf===me.id)delete t.crewOf;
+  if(!await commit(res))return;return send(res,200,{ok:true})}
  if(p==='/api/scan/mark'){if(!me)return send(res,401,{});
   const b=await body(req),sc=db.scans.find(x=>x.pin===String(b.pin));
   if(!sc||(!isStaff(me)&&sc.by!==me.id))return send(res,404,{error:'Report not found'});
