@@ -255,7 +255,7 @@ void PaintDone(Graphics g){
  // by what it is called. Capped in size and, by caller, to running processes so a full disk scan
  // stays fast; "name" matching alone is the old behaviour, this is the "source complète" pass.
  static string[] MContent(string path){
-  try{var fi=new FileInfo(path);if(!fi.Exists||fi.Length>30_000_000)return null;
+  try{var fi=new FileInfo(path);if(!fi.Exists||fi.Length>30000000)return null;
    string s=Encoding.ASCII.GetString(File.ReadAllBytes(path)).ToLowerInvariant();
    foreach(var r in R)for(int i=2;i<r.Length;i++){bool amb=Array.IndexOf(AMBIG,r[i])>=0;if(amb?TokenMatch(s,r[i]):s.Contains(r[i]))return r;}
   }catch{}
