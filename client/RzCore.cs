@@ -123,20 +123,6 @@ class RzCore:Form{
   g.Restore(gs);}
  void SetState(int s){state=s;pin.Visible=(s==0);Invalidate();}
  // ---------------- painting ----------------
- void GlassPanel(Graphics g,float x,float y,float w,float h,float r,bool accentBorder){
-  using(var p=RR(x,y,w,h,r)){
-   using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(18,255,255,255),Color.FromArgb(6,255,255,255),90f))g.FillPath(br,p);
-   using(var pn=new Pen(accentBorder?Color.FromArgb(85,RED):Color.FromArgb(26,255,255,255),1f))g.DrawPath(pn,p);
-  }
- }
- void CornerBrackets(Graphics g,float x,float y,float w,float h,float len,Color c){
-  using(var pn=new Pen(c,1.6f)){
-   g.DrawLine(pn,x,y,x+len,y);g.DrawLine(pn,x,y,x,y+len);
-   g.DrawLine(pn,x+w,y,x+w-len,y);g.DrawLine(pn,x+w,y,x+w,y+len);
-   g.DrawLine(pn,x,y+h,x+len,y+h);g.DrawLine(pn,x,y+h,x,y+h-len);
-   g.DrawLine(pn,x+w,y+h,x+w-len,y+h);g.DrawLine(pn,x+w,y+h,x+w,y+h-len);
-  }
- }
  void T(Graphics g,string t,Font f,Color c,float x,float y){using(var b=new SolidBrush(c))g.DrawString(t,f,b,x,y);}
  void TR(Graphics g,string t,Font f,Color c,RectangleF r,StringAlignment h,StringAlignment v){using(var b=new SolidBrush(c))g.DrawString(t,f,b,r,new StringFormat{Alignment=h,LineAlignment=v,Trimming=StringTrimming.EllipsisCharacter});}
  void Btn(Graphics g,Rectangle r,string t,bool primary,bool hover,bool enabled){
@@ -249,10 +235,6 @@ class RzCore:Form{
    }
   }}
  void PaintStart(Graphics g){
-  // Outer glass card container for clean visual hierarchy
-  GlassPanel(g,76,68,W-152,292,18,false);
-  CornerBrackets(g,76,68,W-152,292,14,Color.FromArgb(130,RED));
-
   // Tactical pill badge
   using(var bp=RR(W/2f-76,84,152,22,11)){
    using(var fill=new SolidBrush(Color.FromArgb(28,RED)))g.FillPath(fill,bp);
@@ -290,15 +272,10 @@ class RzCore:Form{
 
   if(lt!=null&&lp!=null)LogoAnim(g,180,82,.3929f);else Orb(g,cx,cy,1f,1f);
 
-  // Status pill card
-  GlassPanel(g,105,272,W-210,64,14,false);
   TR(g,"SCANNING SYSTEM ARTIFACTS",F(11.5f,FontStyle.Bold,false),Color.White,new RectangleF(105,280,W-210,20),StringAlignment.Center,StringAlignment.Center);
   TR(g,status,F(8.5f,FontStyle.Regular,false),MU,new RectangleF(115,303,W-230,22),StringAlignment.Center,StringAlignment.Center);
  }
  void PaintDone(Graphics g){
-  GlassPanel(g,76,66,W-152,298,18,sendSt==2);
-  CornerBrackets(g,76,66,W-152,298,14,sendSt==2?RED:sendSt==1?OK:RED2);
-
   float cx=W/2f,cy=124;bool ok=sendSt==1,bad=sendSt==2;Color c=bad?RED:ok?OK:RED2;
   using(var br=new SolidBrush(Color.FromArgb(24,c)))g.FillEllipse(br,cx-32,cy-32,64,64);
   using(var pn=new Pen(Color.FromArgb(150,c),2.2f))g.DrawEllipse(pn,cx-32,cy-32,64,64);
@@ -312,14 +289,12 @@ class RzCore:Form{
   TR(g,sub,F(8.8f,FontStyle.Regular,false),MU,new RectangleF(100,195,W-200,24),StringAlignment.Center,StringAlignment.Near);
 
   if(ok){
-   int sv=Cnt(3),hi=Cnt(2),me=Cnt(1);float chx=120,chw=(W-240-16f)/3f,chy=234,chh=54;
+   int sv=Cnt(3),hi=Cnt(2),me=Cnt(1);float chx=120,chw=(W-240)/3f,chy=234,chh=54;
    string[] lbl={"SEVERE","HIGH","MEDIUM"};int[] nn={sv,hi,me};Color[] cc={SC(3),SC(2),SC(1)};
    for(int i=0;i<3;i++){
-    float x=chx+i*(chw+8f);
-    using(var p=RR(x,chy,chw,chh,11))
-    using(var br=new SolidBrush(Color.FromArgb(14,cc[i])))
-    using(var pn=new Pen(Color.FromArgb(55,cc[i]),1f)){g.FillPath(br,p);g.DrawPath(pn,p);}
-    TR(g,nn[i].ToString(),F(16.5f,FontStyle.Bold,false),cc[i],new RectangleF(x,chy+6,chw,24),StringAlignment.Center,StringAlignment.Center);
+    float x=chx+i*chw;
+    if(i>0)using(var sep=new Pen(Color.FromArgb(24,255,255,255),1f))g.DrawLine(sep,x,chy+10,x,chy+chh-10);
+    TR(g,nn[i].ToString(),F(17.5f,FontStyle.Bold,false),cc[i],new RectangleF(x,chy+4,chw,26),StringAlignment.Center,StringAlignment.Center);
     TR(g,lbl[i],F(6.5f,FontStyle.Bold,true),MU,new RectangleF(x,chy+31,chw,14),StringAlignment.Center,StringAlignment.Center);
    }
    Btn(g,CloseR(),"CLOSE CLIENT",true,hov==3,true);
