@@ -96,3 +96,12 @@ Rien n'a été testé sur un vrai Windows : lance un scan et dis ce qui sort.
 ## Access durations
 
 In Members you can pick a preset (1 day, 3 days, 1 week, 1 month, 3 months, 1 year, Lifetime) or type your own number in hours, days, weeks, months or years (up to 10 years). It works for users and partners. Giving time to someone who is still active adds it on top. The time left counts down live (days, hours, minutes, seconds) in Members and in Account.
+
+## Free trial (1 day) and Server Pack (v4)
+
+- **Trial**: a signed-in Discord user with no plan sees "Start free trial" (banner, Account page, "No active plan" popup, home page). It gives 24 h on every game.
+  One trial per Discord ID **and** per network: the server stores the Discord ID and a SHA-256 hash of the IP in `trials` (saved in Upstash too), and refuses a second trial from either.
+  Email accounts cannot start a trial (too easy to multiply). Trial plans cannot use Crew, so a trial can never become several accounts.
+  Behind a shared network (school, mobile carrier) a second honest user can be refused: give them a plan from Members.
+- **Server Pack**: price is on `WEBSITE/index.html` (`id="home-pack"`, default EUR 14.99 / 30 days, change it). In Members > Give access pick "Server pack": that plan gets 10 Crew seats instead of 3.
+- PIN page (`/go/...`) now uses the same card as the RzCore.exe window. `rzlogo.js` loads `/lt.png` and `/lp.png` from the site root.

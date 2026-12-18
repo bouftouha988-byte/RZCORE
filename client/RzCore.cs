@@ -72,7 +72,7 @@ class RzCore:Form{
  System.Windows.Forms.Timer tm=new System.Windows.Forms.Timer();
  Dictionary<string,Font> fc=new Dictionary<string,Font>();
  static readonly Color RED=Color.FromArgb(245,43,53),RED2=Color.FromArgb(255,115,107),OK=Color.FromArgb(61,220,151),MU=Color.FromArgb(150,150,156),MU2=Color.FromArgb(96,96,102);
- readonly Rectangle rGo=new Rectangle(160,240,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,288,320,34),rClose=new Rectangle(20,15,10,10),rMin=new Rectangle(36,15,10,10);
+ readonly Rectangle rGo=new Rectangle(160,276,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,324,320,34),rClose=new Rectangle(20,15,10,10),rMin=new Rectangle(36,15,10,10);
  [STAThread]static void Main(){try{if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true});return;}}catch{return;}
   Application.EnableVisualStyles();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
   Application.ThreadException+=(a,e)=>{Log(e.Exception);};AppDomain.CurrentDomain.UnhandledException+=(a,e)=>{Log(e.ExceptionObject as Exception??new Exception("unhandled"));};
@@ -88,7 +88,7 @@ class RzCore:Form{
   try{var asm=Assembly.GetExecutingAssembly();lt=Image.FromStream(asm.GetManifestResourceStream("lt.png"));lp=Image.FromStream(asm.GetManifestResourceStream("lp.png"));}catch{lt=null;lp=null;}
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);
   Region=new Region(RR(0,0,W,H,22));BuildCache();
-  pin.SetBounds(195,180,190,44);pin.MaxLength=6;pin.BorderStyle=BorderStyle.None;pin.TextAlign=HorizontalAlignment.Center;pin.Font=new Font("Consolas",20f,FontStyle.Bold);pin.BackColor=Color.FromArgb(16,16,18);pin.ForeColor=Color.White;
+  pin.SetBounds(195,212,190,44);pin.MaxLength=6;pin.BorderStyle=BorderStyle.None;pin.TextAlign=HorizontalAlignment.Center;pin.Font=new Font("Consolas",20f,FontStyle.Bold);pin.BackColor=Color.FromArgb(16,16,18);pin.ForeColor=Color.White;
   pin.KeyPress+=(a,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar))e.Handled=true;};
   pin.TextChanged+=(a,e)=>{if(pinErr.Length>0){pinErr="";status="Enter the session PIN to begin";Invalidate();}};Controls.Add(pin);
   SetState(0);
@@ -194,19 +194,18 @@ class RzCore:Form{
    using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);
   }}
  void PaintStart(Graphics g){
-  // badge: dashed outer ring + tinted fill, tilted a couple degrees — same mark language as the site
-  var gstA=g.Save();g.TranslateTransform(W/2f,100);g.RotateTransform(-2f);
-  using(var bp=RR(-82,-11,164,22,5)){
-   using(var fill=new LinearGradientBrush(new RectangleF(-82,-11,164,22),Color.FromArgb(40,RED.R,RED.G,RED.B),Color.FromArgb(8,RED.R,RED.G,RED.B),0f))g.FillPath(fill,bp);
-   using(var pn=new Pen(RED,1.3f))g.DrawPath(pn,bp);
-  }
-  using(var dp=RR(-88,-17,176,34,7))using(var dpen=new Pen(Color.FromArgb(80,RED.R,RED.G,RED.B),1f)){dpen.DashStyle=System.Drawing.Drawing2D.DashStyle.Dash;g.DrawPath(dpen,dp);}
-  TR(g,"AUTHENTICATION",F(7.5f,FontStyle.Bold,true),RED2,new RectangleF(-82,-6,164,12),StringAlignment.Center,StringAlignment.Center);
-  g.Restore(gstA);
-  TR(g,"Start your scan",F(19f,FontStyle.Bold,false),Color.White,new RectangleF(0,112,W,28),StringAlignment.Center,StringAlignment.Center);
-  TR(g,"Enter the session PIN from your reviewer, accept the checks and start.",F(9f,FontStyle.Regular,false),MU,new RectangleF(90,142,W-180,36),StringAlignment.Center,StringAlignment.Near);
+  // header like the site card: small brand top-left, "secure access" tab top-right
+  if(logo!=null)g.DrawImage(logo,24,50,28,28);
+  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,50);
+  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,66);
+  using(var tp=RR(W-168,41,144,22,8))using(var tbr=new SolidBrush(Color.FromArgb(235,10,10,10)))using(var tpn=new Pen(Color.FromArgb(60,255,255,255))){g.FillPath(tbr,tp);g.DrawPath(tpn,tp);}
+  using(var dot=new SolidBrush(Color.FromArgb(tick%32<22?255:90,RED)))g.FillEllipse(dot,W-158,48,6,6);
+  TR(g,"SECURE ACCESS",F(7f,FontStyle.Bold,true),Color.FromArgb(210,255,255,255),new RectangleF(W-150,41,126,22),StringAlignment.Center,StringAlignment.Center);
+  // animated logo (same animation as the scan screen)
+  if(lt!=null&&lp!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
+  TR(g,"ENTER THE SESSION PIN FROM YOUR REVIEWER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,194,W,14),StringAlignment.Center,StringAlignment.Center);
   using(var p=RR(pin.Left-3,pin.Top-3,pin.Width+6,pin.Height+6,13))using(var br=new SolidBrush(Color.FromArgb(16,16,18)))using(var pn=new Pen((pin.Focused||pinErr.Length>0)?Color.FromArgb(200,RED):Color.FromArgb(50,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  if(pinErr.Length>0)TR(g,pinErr,F(9f,FontStyle.Bold,false),RED2,new RectangleF(0,pin.Bottom+8,W,14),StringAlignment.Center,StringAlignment.Center);
+  if(pinErr.Length>0)TR(g,pinErr,F(9f,FontStyle.Bold,false),RED2,new RectangleF(0,pin.Bottom+6,W,14),StringAlignment.Center,StringAlignment.Center);
   Btn(g,rGo,"Start scan",true,hov==1,true);
   // consent (compact single row, still required before Start works)
   var cr=rAgree;

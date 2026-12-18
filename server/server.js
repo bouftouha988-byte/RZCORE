@@ -5,9 +5,9 @@ OWNER=E.OWNER_ID||'1385410100381876317',WEAKSEC=!(E.SESSION_SECRET&&E.SESSION_SE
 CID=E.DISCORD_CLIENT_ID,CSEC=E.DISCORD_CLIENT_SECRET,DBF=path.join(E.DATA_DIR||__dirname,'db.json'),
 REQUIRE_PLAN=E.REQUIRE_PLAN!=='0',FOUNDER_CAN_REMOVE_OWNER=E.FOUNDER_CAN_REMOVE_OWNER==='1';
 const DUR={'1m':30,'2m':60,'1y':365,lifetime:0};
-let db={users:{},pins:{},scans:[],players:{}};
+let db={users:{},pins:{},scans:[],players:{},trials:{ids:{},ips:{}}};
 try{db={...db,...JSON.parse(fs.readFileSync(DBF,'utf8'))}}catch{}
-const fix=()=>{db.users=db.users||{};db.pins=db.pins||{};db.scans=Array.isArray(db.scans)?db.scans:[];db.players=db.players||{}};fix();
+const fix=()=>{db.users=db.users||{};db.pins=db.pins||{};db.scans=Array.isArray(db.scans)?db.scans:[];db.players=db.players||{};db.trials=db.trials||{};db.trials.ids=db.trials.ids||{};db.trials.ips=db.trials.ips||{}};fix();
 // ---- Storage ----
 // Hosts like Render (free) wipe the disk at every restart, so db.json alone LOSES your members/roles.
 // Fix: free Upstash Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN). Every important change is written there BEFORE the answer is sent.
@@ -17,14 +17,14 @@ const upc=async a=>{const r=await fetch(UP,{method:'POST',headers:{Authorization
 let upReady=false,dScans=true,upT=null;
 async function loadUp(){
  const c=await upc(['GET','rzcore_core']);let found=false;
- if(c.result){const j=JSON.parse(c.result);db.users=j.users||{};db.pins=j.pins||{};db.players=j.players||{};found=true;const s=await upc(['GET','rzcore_scans']);if(s.result)db.scans=JSON.parse(s.result);dScans=false}
+ if(c.result){const j=JSON.parse(c.result);db.users=j.users||{};db.pins=j.pins||{};db.players=j.players||{};db.trials=j.trials||{};found=true;const s=await upc(['GET','rzcore_scans']);if(s.result)db.scans=JSON.parse(s.result);dScans=false}
  else{const o=await upc(['GET','rzcore_db']);if(o.result){db={...db,...JSON.parse(o.result)};found=true}}
  fix();upReady=true;if(!found){dScans=true;await flush()}
 }
 const prune=()=>{const n=Date.now();if(db.scans.length>300)db.scans=db.scans.slice(-300);const ref=new Set(db.scans.map(x=>String(x.pin)));for(const k in db.pins){const q=db.pins[k];if(q.used?!ref.has(k):q.exp<n-864e5)delete db.pins[k]}};
 const toFile=()=>{try{const t=DBF+'.tmp';fs.writeFileSync(t,JSON.stringify(db));fs.renameSync(t,DBF)}catch(e){console.error('db.json write failed:',e.message)}};
 async function flush(){if(STORE!=='upstash')return;if(!upReady)await loadUp();const sc=dScans;dScans=false;
- try{await upc(['SET','rzcore_core',JSON.stringify({users:db.users,pins:db.pins,players:db.players})]);if(sc)await upc(['SET','rzcore_scans',JSON.stringify(db.scans)])}catch(e){dScans=dScans||sc;throw e}}
+ try{await upc(['SET','rzcore_core',JSON.stringify({users:db.users,pins:db.pins,players:db.players,trials:db.trials})]);if(sc)await upc(['SET','rzcore_scans',JSON.stringify(db.scans)])}catch(e){dScans=dScans||sc;throw e}}
 const save=sc=>{if(sc)dScans=true;prune();toFile();if(STORE==='upstash'&&!upT)upT=setTimeout(()=>{upT=null;flush().catch(e=>console.error('Upstash save failed:',e.message))},400)};
 const saveNow=async sc=>{if(sc)dScans=true;prune();toFile();if(upT){clearTimeout(upT);upT=null}await flush()};
 // writes to storage, and tells the dashboard honestly if it failed (no more fake "saved")
@@ -48,10 +48,16 @@ const hasOwnPlan=u=>!!u&&!!(u.plan&&(u.plan.exp===0||u.plan.exp>Date.now()));
 // up to 3 crew members can use a paying customer's plan to run checks; this is computed live off
 // the boss's own plan every time, so when the boss's plan expires the whole crew loses access at
 // the same instant — nothing to separately "remove", it just stops being true.
-const hasAccess=u=>!!u&&(!REQUIRE_PLAN||isStaff(u)||hasOwnPlan(u)||(!!u.crewOf&&hasOwnPlan(db.users[u.crewOf])));
+// a free 1-day trial plan is flagged plan.trial: it works for the trial owner only (no crew), so one trial can never become several accounts
+const hasPaidPlan=u=>hasOwnPlan(u)&&!u.plan.trial;
+const crewMax=u=>(u&&u.plan&&u.plan.pack)?10:3; // "Server pack" plans get 10 staff seats instead of 3
+const hasAccess=u=>!!u&&(!REQUIRE_PLAN||isStaff(u)||hasOwnPlan(u)||(!!u.crewOf&&hasPaidPlan(db.users[u.crewOf])));
+// free trial: 1 day, once per Discord account AND once per network (IP). The IP is only stored as a hash.
+const TRIAL_MS=864e5,ipHash=ip=>crypto.createHash('sha256').update('rzcore-trial|'+String(ip||'')).digest('hex').slice(0,32);
+const trialEligible=u=>!!u&&u.via==='discord'&&!u.pending&&!isStaff(u)&&!u.plan&&!u.crewOf&&!db.trials.ids[u.id];
 const canGrant=(a,t)=>isStaff(a)&&t.role!=='owner'&&t.id!==a.id;
 const canRemove=(a,t)=>isStaff(a)&&a.id!==t.id&&(t.role==='owner'?(a.role==='founder'&&FOUNDER_CAN_REMOVE_OWNER):true);
-const pub=(u,a)=>({id:u.id,name:u.name,avatar:u.avatar||'',role:u.role,exp:u.plan?u.plan.exp:null,active:hasAccess(u),pending:!!u.pending,removable:a?canRemove(a,u):false});
+const pub=(u,a)=>({id:u.id,name:u.name,avatar:u.avatar||'',role:u.role,exp:u.plan?u.plan.exp:null,pack:!!(u.plan&&u.plan.pack),trial:!!(u.plan&&u.plan.trial),active:hasAccess(u),pending:!!u.pending,removable:a?canRemove(a,u):false});
 const score=id=>(id&&db.players[id])?db.players[id].score:100;
 const redir=(res,l)=>{const h={Location:l};if(res.getHeader('Set-Cookie'))h['Set-Cookie']=res.getHeader('Set-Cookie');res.writeHead(302,h);res.end()};
 
@@ -102,7 +108,7 @@ const srv=http.createServer(async(req,res)=>{
  if(['/logo.png','/lt.png','/lp.png','/rzlogo.js'].includes(p)){const f=path.join(__dirname,'public',p);if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':p.endsWith('.png')?'image/png':p.endsWith('.js')?'application/javascript':'application/octet-stream'});return fs.createReadStream(f).pipe(res)}res.writeHead(404);return res.end('Not found')}
  if(!p.startsWith('/api/')){res.writeHead(404);return res.end('Not found')}
  if(limited(ip))return send(res,429,{error:'Too many requests'});
- if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id),crewOf:me.crewOf||null,crewCount:(me.crew||[]).length}:null,pub:pubUrl(),storage:STORE,support:SUPPORT});
+ if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id),crewOf:me.crewOf||null,crewCount:(me.crew||[]).length,pack:!!(me.plan&&me.plan.pack),onTrial:!!(me.plan&&me.plan.trial),trialEligible:trialEligible(me)}:null,pub:pubUrl(),storage:STORE,support:SUPPORT});
  if(p==='/api/pin-info'){const pn=PIN(u.searchParams.get('pin'));if(!pn||pn.used||pn.exp<Date.now())return send(res,404,{error:'expired'});const usr=db.users[pn.by]||{};return send(res,200,{pin:u.searchParams.get('pin'),name:pn.name||usr.name||'',game:pn.game||'FiveM',avatar:usr.avatar||'',banner:usr.banner||''})}
  if(p==='/api/scans'){if(!me)return send(res,401,{});
   return send(res,200,{scans:db.scans.filter(s=>isStaff(me)||s.by===me.id).slice(-100).reverse().map(s=>({...s,name:(PIN(s.pin)||{}).name||'',score:score(s.discord)})),pins:Object.entries(db.pins).filter(([,v])=>!v.used&&v.exp>Date.now()&&(isStaff(me)||v.by===me.id)).map(([k,v])=>({pin:k,game:v.game,name:v.name||'',exp:v.exp}))})}
@@ -119,9 +125,18 @@ const srv=http.createServer(async(req,res)=>{
   const id=String(u.searchParams.get('id')||'');if(!/^\d{15,22}$/.test(id))return send(res,400,{error:'Invalid Discord ID'});
   return send(res,200,{player:pinfo(id),scans:db.scans.filter(x=>x.discord===id&&(isStaff(me)||x.by===me.id)).slice(-20).reverse().map(x=>({pin:x.pin,game:x.game,risk:x.risk,at:x.at,marked:!!x.marked}))})}
  if(p==='/api/admin/backup'){if(!me||me.role!=='owner')return send(res,403,{error:'Owner only'});
-  res.writeHead(200,{'Content-Type':'application/json','Content-Disposition':'attachment; filename="rzcore-backup-'+new Date().toISOString().slice(0,10)+'.json"'});return res.end(JSON.stringify({users:db.users,players:db.players}))}
+  res.writeHead(200,{'Content-Type':'application/json','Content-Disposition':'attachment; filename="rzcore-backup-'+new Date().toISOString().slice(0,10)+'.json"'});return res.end(JSON.stringify({users:db.users,players:db.players,trials:db.trials}))}
  if(req.method!=='POST')return send(res,405,{});
  {const o=req.headers.origin;if(o){let oh='';try{oh=new URL(o).host}catch{}if(oh!==req.headers.host)return send(res,403,{error:'Bad origin'})}}
+ if(p==='/api/trial'){if(!me)return send(res,401,{error:'Sign in with Discord first'});
+  if(me.via!=='discord')return send(res,403,{error:'The free trial needs a Discord login (one trial per Discord account).'});
+  if(me.plan||isStaff(me)||me.crewOf)return send(res,409,{error:'You already have, or already had, access. The trial is for new accounts only.'});
+  const ih=ipHash(ip);
+  if(db.trials.ids[me.id]||db.trials.ips[ih]){console.warn('trial refused',me.id,db.trials.ids[me.id]?'(id used)':'(ip used)');return send(res,403,{error:'A free trial was already used from this Discord account or this network. Plans are sold on our Discord.'})}
+  const now=Date.now();db.trials.ids[me.id]={at:now,ip:ih};db.trials.ips[ih]={at:now,id:me.id};
+  me.plan={exp:now+TRIAL_MS,by:'trial',at:now,trial:true};
+  if(!await commit(res)){delete db.trials.ids[me.id];delete db.trials.ips[ih];me.plan=null;return}
+  return send(res,200,{ok:true,exp:me.plan.exp})}
  if(p==='/api/pin-check'){if(pinBlocked(ip))return send(res,429,{error:'Too many tries'});const b=await body(req),pn=PIN(b.pin);if(!pn||pn.used||pn.exp<Date.now()){pinFail(ip);return send(res,403,{error:'PIN incorrect'})}return send(res,200,{ok:true})}
  if(p==='/api/progress'){if(pinBlocked(ip))return send(res,429,{error:'Too many tries'});const b=await body(req),pn=PIN(b.pin);if(!pn||pn.used||pn.exp<Date.now()){pinFail(ip);return send(res,403,{})}pn.prog={pct:Math.min(100,Math.max(0,+b.pct||0)),status:String(b.status||'').slice(0,80),at:Date.now()};return send(res,200,{ok:true})}
  if(p==='/api/register'||p==='/api/login'){const{email='',password=''}=await body(req),id='e:'+String(email).toLowerCase().trim();
@@ -132,7 +147,7 @@ const srv=http.createServer(async(req,res)=>{
   if(p==='/api/register'){if(db.users[id])return send(res,409,{error:'Email already registered'});rg.push(Date.now());db.users[id]={id,name:email.split('@')[0],avatar:'',role:'user',via:'email',pw:hash(password)};if(!await commit(res))return}
   else if(!db.users[id]||!db.users[id].pw||!check(password,db.users[id].pw)){lf.push(Date.now());return send(res,401,{error:'Wrong email or password'})}
   setc(res,'s',mk({id,exp:Date.now()+6048e5}));return send(res,200,{ok:true})}
- if(p==='/api/pin'){if(!me)return send(res,401,{});if(!hasAccess(me))return send(res,403,{error:'No active plan'});const{game='FiveM',name=''}=await body(req);
+ if(p==='/api/pin'){if(!me)return send(res,401,{});if(!hasAccess(me))return send(res,403,{error:'No active plan'});const{game='FiveM',name=''}=await body(req);if(String(game)!=='FiveM')return send(res,400,{error:'Only FiveM is available for now. The other games are coming soon.'});
   const pin=String(crypto.randomInt(0,1e6)).padStart(6,'0');db.pins[pin]={by:me.id,game:String(game).slice(0,20),name:String(name).slice(0,60),exp:Date.now()+864e5,used:false};if(!await commit(res))return;return send(res,200,{pin})}
  if(p==='/api/note'){if(!me)return send(res,401,{});const{pin,name=''}=await body(req),pn=PIN(pin);if(!pn||(!isStaff(me)&&pn.by!==me.id))return send(res,403,{});pn.name=String(name).slice(0,60);if(!await commit(res))return;return send(res,200,{ok:true})}
  if(p==='/api/players/add'){if(!me)return send(res,401,{error:'Sign in first'});if(!hasAccess(me))return send(res,403,{error:'No active plan'});
@@ -156,7 +171,7 @@ const srv=http.createServer(async(req,res)=>{
   if(role!=='founder'&&t.plan&&t.plan.exp===0&&dur!=='lifetime')return send(res,409,{error:'Already lifetime. Remove the access first to change it.'});
   const now=Date.now();t.role=role;delete t.demoted;
   if(role==='founder')t.plan=null;
-  else{const base=(t.plan&&t.plan.exp>now)?t.plan.exp:now;t.plan={exp:dur==='lifetime'?0:base+ms,by:me.id,at:now}}
+  else{const base=(t.plan&&t.plan.exp>now)?t.plan.exp:now,pack=b.pack===true||(b.pack==null&&!!(t.plan&&t.plan.pack));t.plan={exp:dur==='lifetime'?0:base+ms,by:me.id,at:now};if(pack)t.plan.pack=true}
   if(!await commit(res))return;return send(res,200,{ok:true,member:pub(t,me)})}
  if(p==='/api/admin/remove'){if(!isStaff(me))return send(res,403,{error:'Not allowed'});
   const b=await body(req),t=UID(b.id);
@@ -165,16 +180,16 @@ const srv=http.createServer(async(req,res)=>{
   if(t.role==='owner')t.demoted=true;
   t.role='user';t.plan=null;if(!await commit(res))return;return send(res,200,{ok:true})}
  if(p==='/api/crew'){if(!me)return send(res,401,{error:'Sign in first'});
-  if(me.crewOf){const boss=db.users[me.crewOf]||null;return send(res,200,{isCrew:true,boss:boss?{id:boss.id,name:boss.name,avatar:boss.avatar||'',active:hasOwnPlan(boss)}:null})}
+  if(me.crewOf){const boss=db.users[me.crewOf]||null;return send(res,200,{isCrew:true,boss:boss?{id:boss.id,name:boss.name,avatar:boss.avatar||'',active:hasPaidPlan(boss)}:null})}
   const list=(me.crew||[]).map(id=>{const t=db.users[id];return t?{id:t.id,name:t.name,avatar:t.avatar||''}:{id,name:'Discord '+id.slice(-4),avatar:''}});
-  return send(res,200,{isCrew:false,max:3,ownPlan:hasOwnPlan(me),members:list})}
- if(p==='/api/crew/add'){if(!me)return send(res,401,{error:'Sign in first'});if(!hasOwnPlan(me))return send(res,403,{error:'You need your own active plan to add crew'});
+  return send(res,200,{isCrew:false,max:crewMax(me),ownPlan:hasPaidPlan(me),members:list})}
+ if(p==='/api/crew/add'){if(!me)return send(res,401,{error:'Sign in first'});if(!hasOwnPlan(me))return send(res,403,{error:'You need your own active plan to add crew'});if(me.plan.trial)return send(res,403,{error:'Crew is not available during the free trial.'});
   const b=await body(req),id=String(b.id||'').trim();
   if(!/^\d{15,22}$/.test(id))return send(res,400,{error:'Enter a valid Discord ID (17 to 19 digits)'});
   if(id===me.id)return send(res,400,{error:"That's your own account"});
   me.crew=me.crew||[];
   if(me.crew.includes(id))return send(res,409,{error:'Already in your crew'});
-  if(me.crew.length>=3)return send(res,409,{error:'Crew is full (3 max). Remove someone first.'});
+  if(me.crew.length>=crewMax(me))return send(res,409,{error:'Crew is full ('+crewMax(me)+' max). Remove someone first.'});
   const t=db.users[id]||(db.users[id]={id,name:'Discord '+id.slice(-4),avatar:'',role:'user',via:'discord',pending:true});
   if(t.pending){const l=await lookup(id);if(l.name){t.name=l.name;t.avatar=l.avatar||''}}
   if(t.crewOf&&t.crewOf!==me.id)return send(res,409,{error:'That account is already in someone else\'s crew'});

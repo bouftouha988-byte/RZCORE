@@ -2,190 +2,94 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RzCore — Télécharger le scanner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RzCore · PC-Checker</title>
 <link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
- :root{color-scheme:dark;--red:#f52b35;--red2:#ff736b;--bg:#0a0a0c;--line:rgba(255,255,255,.08);--mu:#8c8c92;--ok:#2fe08a}
- *{box-sizing:border-box}
- body{margin:0;background:var(--bg);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#fff;min-height:100vh}
- svg{display:block}
- .wrap{position:relative;min-height:100vh;padding:64px 20px 70px;display:flex;flex-direction:column;align-items:center}
- .glow{position:fixed;inset:0;background:radial-gradient(ellipse 820px 420px at 50% -6%,rgba(245,43,53,.22),transparent 60%);pointer-events:none}
-
- .top{position:relative;text-align:center;max-width:640px}
- .badge{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(245,43,53,.3);background:rgba(245,43,53,.07);color:#ff9b96;font-size:11px;font-weight:700;letter-spacing:1.6px;padding:7px 15px;border-radius:999px}
- h1{font-size:42px;margin:18px 0 10px;font-weight:700}
- h1 b{color:var(--red2);font-weight:700}
- .sub{color:var(--mu);font-size:14px;margin:0 0 30px}
-
- .trust{display:flex;gap:10px;justify-content:center;margin-bottom:48px}
- .tchip{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:rgba(255,255,255,.015);border-radius:12px;padding:10px 16px}
- .tchip .ic{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#cfcfd2}
- .tchip b{display:block;font-size:12.5px}
- .tchip span{display:block;font-size:10.5px;color:var(--mu)}
-
- .panels{position:relative;width:100%;max-width:960px;display:grid;grid-template-columns:.85fr 1.15fr;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.015)}
- .panels>div{padding:34px 34px}
- .left{border-right:1px solid var(--line)}
-
- .pkgtag{display:inline-flex;align-items:center;gap:7px;color:#d9a9ff;font-size:11px;font-weight:700;letter-spacing:1.4px;margin-bottom:20px}
- .pkgtag.r{color:var(--red2)}
- .pkgtag i{width:6px;height:6px;border-radius:50%;background:currentColor}
-
- .pkghead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
- .pkghead .mk{width:40px;height:40px;border-radius:9px;background:#141416;display:flex;align-items:center;justify-content:center;overflow:hidden}
- .pkghead .mk img{height:70px}
- .pkghead .eyebrow{color:var(--mu);font-size:10px;letter-spacing:1.4px;font-weight:700}
- .pkghead h2{margin:3px 0 0;font-size:18px;font-weight:700}
- .pkghead h2 b{color:var(--red2)}
-
- .pills{display:flex;gap:8px;margin-bottom:26px}
- .pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;color:#d6d6d9}
-
- .secrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
- .seclbl{color:var(--mu);font-size:10.5px;letter-spacing:1.4px;font-weight:700}
- .vok{color:var(--ok);font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px}
- .vok i{width:5px;height:5px;border-radius:50%;background:var(--ok)}
-
- .sec{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;font-size:12.5px;color:#d6d6d9}
- .sec span.v{color:var(--mu);font-size:11.5px}
- .sec.ready{background:rgba(47,224,138,.06);border-color:rgba(47,224,138,.25)}
- .sec.ready span.k{display:flex;align-items:center;gap:7px}
- .sec.ready span.v{color:var(--ok);font-weight:700;letter-spacing:.5px}
-
- .right{display:flex;flex-direction:column}
- .authtag{display:inline-flex;align-items:center;gap:7px;color:var(--red2);font-size:11px;font-weight:700;letter-spacing:1.4px;border:1px solid rgba(245,43,53,.3);background:rgba(245,43,53,.07);border-radius:999px;padding:7px 14px;width:fit-content;margin-bottom:22px}
- .right h2{font-size:25px;margin:0 0 10px;font-weight:700}
- .right h2 b{color:var(--red2)}
- .right p.d{color:var(--mu);font-size:13px;margin:0 0 26px;line-height:1.5}
-
- .pininput{position:relative;margin-bottom:10px}
- .pininput .lock{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu)}
- .pininput .ctr{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:12px;font-family:Consolas,monospace}
- .pininput input{width:100%;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:11px;padding:16px 60px 16px 44px;color:#fff;font-family:Consolas,monospace;font-size:19px;letter-spacing:10px;outline:none}
- .pininput input:focus{border-color:var(--red)}
- .pininput input::placeholder{color:#3a3a3e;letter-spacing:10px}
-
- .segs{display:flex;gap:5px;margin-bottom:10px}
- .segs i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.08)}
- .segs i.on{background:var(--red)}
-
- .hint{color:var(--mu);font-size:11.5px;margin-bottom:26px}
- .hint.bad{color:#ff6b63}
- .hint.ok{color:var(--ok)}
-
- .cta{display:flex;align-items:center;gap:13px;border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:13px;padding:10px 10px 10px 14px;text-decoration:none;color:#fff}
- .cta .ic{width:36px;height:36px;border-radius:9px;background:rgba(245,43,53,.14);color:var(--red2);display:flex;align-items:center;justify-content:center;flex:none}
- .cta b{display:block;font-size:13.5px}
- .cta span{display:block;font-size:10.5px;color:var(--mu);margin-top:1px}
- .cta .go{margin-left:auto;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#cfcfd2;flex:none}
- .cta[disabled]{opacity:.4;pointer-events:none}
- .cta.err .ic{background:rgba(255,90,82,.16);color:#ff6b63}
-
- .terms{text-align:center;color:#5c5c61;font-size:11px;margin-top:16px}
- .terms a{color:#b0b0b4;text-decoration:underline}
- footer{position:relative;margin-top:34px;color:#55555a;font-size:11.5px}
- footer a{color:#ff8b86;text-decoration:none}
- @media(max-width:760px){.panels{grid-template-columns:1fr}.left{border-right:0;border-bottom:1px solid var(--line)}h1{font-size:30px}.trust{flex-wrap:wrap}}
+:root{color-scheme:dark;--red:#f52b35;--red2:#ff736b;--ok:#3ddc97;--mu:rgba(255,255,255,.5);--mu2:rgba(255,255,255,.32);--mono:"Geist Mono",Consolas,ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:34px 16px;background:radial-gradient(900px 560px at 50% 38%,rgba(245,43,53,.2),transparent 70%),#030203;color:#fff;font:400 15px/1.5 Geist,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.card{position:relative;width:min(440px,100%);min-height:620px;padding:22px 24px 24px;display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.14);border-radius:28px;background:linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.008) 38%,rgba(0,0,0,.55));box-shadow:0 50px 140px rgba(245,43,53,.2),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+.card:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background:repeating-linear-gradient(60deg,transparent 0 26px,rgba(255,255,255,.045) 26px 27px),repeating-linear-gradient(-60deg,transparent 0 26px,rgba(255,255,255,.045) 26px 27px);-webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,#000,transparent 80%);mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,#000,transparent 80%)}
+.card:after{content:"";position:absolute;left:50%;top:44%;width:420px;height:300px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(245,43,53,.28),transparent);pointer-events:none}
+.top{position:relative;z-index:2;display:flex;align-items:center;gap:11px}
+.top img{width:34px;height:34px;border-radius:10px;object-fit:cover;animation:lg 5.2s steps(1) infinite}
+.top b{display:block;font-size:14px;font-weight:600;line-height:1.1}
+.top small{font:500 9px var(--mono);letter-spacing:.2em;color:var(--mu2)}
+.badge{position:absolute;z-index:3;top:-1px;right:22px;display:flex;align-items:center;gap:8px;height:30px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-top:none;border-radius:0 0 12px 12px;background:#0a0a0a;font:500 10px var(--mono);letter-spacing:.16em;color:rgba(255,255,255,.78)}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:bl 1.3s infinite}
+@keyframes bl{50%{opacity:.25}}
+.stage{position:relative;z-index:2;flex:1;display:grid;place-items:center;min-height:240px}
+.stage canvas{width:min(290px,80%);height:auto;filter:drop-shadow(0 0 22px rgba(245,43,53,.4));animation:cvg 4.6s steps(1) infinite}
+@keyframes cvg{0%,80%,100%{transform:none}82%{transform:translate(-6px,2px) skewX(-5deg);filter:drop-shadow(5px 0 0 rgba(255,43,58,.9)) drop-shadow(-5px 0 0 rgba(25,227,255,.8))}85%{transform:translate(7px,-2px) skewX(4deg);filter:drop-shadow(-5px 0 0 rgba(255,43,58,.9)) drop-shadow(5px 0 0 rgba(25,227,255,.8))}88%{transform:translate(-3px,1px)}91%{transform:none}}
+@keyframes lg{0%,88%,100%{transform:none;filter:none;clip-path:none}89%{transform:translate(-2px,1px);filter:drop-shadow(3px 0 0 #ff2b3a) drop-shadow(-3px 0 0 #19e3ff);clip-path:inset(8% 0 58% 0)}91%{transform:translate(3px,-1px);clip-path:inset(56% 0 8% 0)}93%{transform:translate(-3px,0);clip-path:inset(28% 0 44% 0)}95%{transform:none;filter:none;clip-path:none}}
+.panel{position:relative;z-index:2}
+.eyebrow{font:500 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--mu2)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}
+.status{font:400 13px var(--mono);color:rgba(255,255,255,.82)}
+.status.bad{color:#ff6b63}.status.ok{color:var(--ok)}
+.pct{font:600 16px var(--mono)}
+.pin{display:block;width:100%;margin:14px 0 0;padding:15px 16px;text-align:center;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(0,0,0,.55);color:#fff;font:600 26px var(--mono);letter-spacing:.55em;padding-left:calc(16px + .55em);outline:none;transition:border-color .2s,box-shadow .2s}
+.pin::placeholder{color:rgba(255,255,255,.16)}
+.pin:focus{border-color:rgba(245,43,53,.7);box-shadow:0 0 0 4px rgba(245,43,53,.14)}
+.pin.bad{border-color:rgba(255,107,99,.8)}.pin.ok{border-color:rgba(61,220,151,.6)}
+.bar{height:7px;margin:14px 0 10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--red),var(--red2));box-shadow:0 0 16px rgba(245,43,53,.7);transition:width .35s ease}
+.bar.ok i{background:linear-gradient(90deg,#27b97a,var(--ok));box-shadow:0 0 16px rgba(61,220,151,.6)}
+.ft{display:flex;justify-content:space-between;font:500 8.5px var(--mono);letter-spacing:.18em;color:var(--mu2);text-transform:uppercase}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;height:50px;margin-top:18px;border-radius:14px;border:1px solid #fff;background:#fff;color:#000;font-weight:600;font-size:15px;text-decoration:none;transition:transform .18s,box-shadow .2s,opacity .2s}
+.go:hover{transform:translateY(-1px);box-shadow:0 10px 40px rgba(255,255,255,.2)}
+.go[disabled]{opacity:.28;pointer-events:none}
+.go.err{background:rgba(255,90,82,.12);border-color:rgba(255,107,99,.5);color:#ff8f88;pointer-events:none}
+.help{position:relative;z-index:2;text-align:center;margin-top:16px;color:var(--mu2);font-size:12px}
+.help a{color:#ff8b86;text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="glow"></div>
-<div class="wrap">
- <div class="top">
-  <span class="badge">
-   <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-   DISTRIBUTION OFFICIELLE
-  </span>
-  <h1>Télécharger <b>RzCore</b></h1>
-  <p class="sub">Entre ton PIN autorisé à 6 chiffres pour télécharger en sécurité le client RzCore.</p>
-  <div class="trust">
-   <div class="tchip"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg></span><div><b>Signé</b><span>Client vérifié</span></div></div>
-   <div class="tchip"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><div><b>SHA-256</b><span>Intégrité vérifiée</span></div></div>
-   <div class="tchip"><span class="ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 018 0v4" stroke="currentColor" stroke-width="2"/></svg></span><div><b>Protégé par PIN</b><span>Accès sécurisé</span></div></div>
-  </div>
+<main class="card">
+ <div class="badge"><i></i>ACCÈS SÉCURISÉ</div>
+ <div class="top"><img src="/logo.png" alt=""><div><b>RzCore</b><small>PC-CHECKER</small></div></div>
+ <div class="stage"><canvas id="rzc" width="560" height="412" aria-label="RzCore"></canvas></div>
+ <div class="panel">
+  <div class="eyebrow">Accès au scanner</div>
+  <div class="row"><div class="status" id="hint">Entre le PIN à 6 chiffres</div><div class="pct" id="pct">0%</div></div>
+  <input class="pin" id="pin" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" aria-label="PIN à 6 chiffres">
+  <div class="bar" id="bar"><i></i></div>
+  <div class="ft"><span>PC-Check en ligne</span><span id="st">En attente</span></div>
+  <a class="go" id="cta" disabled>Télécharger RzCore.exe</a>
  </div>
-
- <div class="panels">
-  <div class="left">
-   <div class="pkgtag r"><i></i>PAQUET OFFICIEL</div>
-   <div class="pkghead">
-    <div class="mk"><img src="/logo.png" alt=""></div>
-    <div><div class="eyebrow">RZCORE SOFTWARE</div><h2>RzCore <b>Scanner</b></h2></div>
-   </div>
-   <div class="pills">
-    <div class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="1.5" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2"/></svg> Windows x64</div>
-    <div class="pill"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg> Client signé</div>
-   </div>
-   <div class="secrow"><span class="seclbl">SÉCURITÉ DU PAQUET</span><span class="vok"><i></i>Vérifié</span></div>
-   <div class="sec"><span>Signature numérique</span><span class="v">Vérifiée</span></div>
-   <div class="sec"><span>Canal de distribution</span><span class="v">Sécurisé</span></div>
-   <div class="sec"><span>Accès au paquet</span><span class="v">Protégé par PIN</span></div>
-   <div class="sec ready"><span class="k"><i style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></i>Distribution en ligne</span><span class="v">PRÊT</span></div>
-  </div>
-
-  <div class="right">
-   <div class="authtag">
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="15" r="4" stroke="currentColor" stroke-width="2"/><path d="M11 12l7-7M15 8l3 3M18 5l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    AUTHENTIFICATION
-   </div>
-   <h2>Entre ton <b>PIN d'accès.</b></h2>
-   <p class="d">Entre le code à six chiffres donné par un opérateur RzCore autorisé.</p>
-
-   <div class="pininput">
-    <span class="lock"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 018 0v4" stroke="currentColor" stroke-width="2"/></svg></span>
-    <input id="pin" inputmode="numeric" maxlength="6" placeholder="0 0 0 0 0 0" autocomplete="off">
-    <span class="ctr" id="ctr">0/6</span>
-   </div>
-   <div class="segs" id="segs"></div>
-   <div class="hint" id="hint">PIN numérique uniquement · 6 chiffres requis</div>
-
-   <a href="#" class="cta" id="cta" disabled>
-    <span class="ic" id="ctaic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <div><b id="ctab">Continuer vers le téléchargement</b><span id="ctas">Authentification RzCore sécurisée</span></div>
-    <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-   </a>
-   <div class="terms">En continuant tu acceptes les <a href="#">Conditions d'utilisation</a> et la <a href="#">Politique de confidentialité</a>.</div>
-  </div>
- </div>
- <footer>Besoin d'aide ? <a href="https://discord.gg/uGrWkMn9QU" target="_blank" rel="noopener">Rejoins le Discord support</a></footer>
-</div>
+ <div class="help">Besoin d'aide ? <a href="https://discord.gg/uGrWkMn9QU" target="_blank" rel="noopener">Discord support</a></div>
+</main>
+<script src="/rzlogo.js"></script>
 <script>
+rzAnim(document.getElementById('rzc'));
 (function(){
- var pinI=document.getElementById('pin'),ctr=document.getElementById('ctr'),segs=document.getElementById('segs'),hint=document.getElementById('hint'),
-     cta=document.getElementById('cta'),ctab=document.getElementById('ctab'),ctas=document.getElementById('ctas'),ctaic=document.getElementById('ctaic');
- var ICO_DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
- var ICO_ERR='<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
- for(var i=0;i<6;i++)segs.appendChild(document.createElement('i'));
-
- var urlPin=new URLSearchParams(location.search).get('pin')||'';
- if(/^\d{6}$/.test(urlPin)){pinI.value=urlPin;sync();}
-
- pinI.addEventListener('input',function(){pinI.value=pinI.value.replace(/\D/g,'').slice(0,6);sync()});
-
- function sync(){var v=pinI.value;ctr.textContent=v.length+'/6';
-  segs.querySelectorAll('i').forEach(function(s,i){s.classList.toggle('on',i<v.length)});
-  if(v.length===6){hint.className='hint';hint.textContent='Vérification…';checkPin(v)}
-  else{hint.className='hint';hint.textContent='PIN numérique uniquement · 6 chiffres requis';setReady(null)}}
- function setReady(ok,label,sub){if(ok===null){cta.setAttribute('disabled','');cta.classList.remove('err');return}
-  cta.removeAttribute('disabled');cta.classList.toggle('err',!ok);ctaic.innerHTML=ok?ICO_DL:ICO_ERR;ctab.textContent=label;ctas.textContent=sub;
-  if(!ok)cta.removeAttribute('href');}
- setReady(null);
-
- var last='';
- function checkPin(v){if(v===last)return;last=v;
+ var pinI=document.getElementById('pin'),hint=document.getElementById('hint'),pct=document.getElementById('pct'),bar=document.getElementById('bar'),
+     fill=bar.firstElementChild,st=document.getElementById('st'),cta=document.getElementById('cta'),last='';
+ function ui(p,cls,msg,stt){fill.style.width=p+'%';pct.textContent=Math.round(p)+'%';bar.className='bar'+(cls==='ok'?' ok':'');pinI.className='pin'+(cls?' '+cls:'');hint.className='status'+(cls?' '+cls:'');hint.textContent=msg;st.textContent=stt}
+ function idle(){last='';cta.setAttribute('disabled','');cta.classList.remove('err');cta.removeAttribute('href');cta.textContent='Télécharger RzCore.exe'}
+ function sync(){var v=pinI.value;idle();
+  if(v.length<6)ui(v.length/6*100,'', 'Entre le PIN à 6 chiffres','En attente');
+  else{ui(100,'','Vérification…','Analyse');check(v)}}
+ function check(v){last=v;
   fetch('/api/pin-info?pin='+encodeURIComponent(v)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
-   hint.className='hint ok';hint.textContent='PIN valide — scan pour '+(d.name||'joueur')+' ('+(d.game||'FiveM')+')';
-   cta.href='/dl/'+v;setReady(true,'Continuer vers le téléchargement','Authentification RzCore sécurisée');
-  }).catch(function(){hint.className='hint bad';hint.textContent='PIN invalide ou expiré.';cta.removeAttribute('href');setReady(false,'PIN invalide ou expiré','Demande un nouveau lien à l\'admin')});
- }
+   if(pinI.value!==v)return;
+   ui(100,'ok','PIN valide · '+(d.name||'joueur')+' ('+(d.game||'FiveM')+')','Prêt');
+   cta.href='/dl/'+v;cta.removeAttribute('disabled');
+  }).catch(function(){
+   if(pinI.value!==v)return;
+   ui(100,'bad','PIN invalide ou expiré','Refusé');
+   cta.classList.add('err');cta.removeAttribute('disabled');cta.textContent='Demande un nouveau PIN à l\'admin';
+  })}
+ pinI.addEventListener('input',function(){pinI.value=pinI.value.replace(/\D/g,'').slice(0,6);sync()});
+ var q=new URLSearchParams(location.search).get('pin')||'';
+ if(/^\d{6}$/.test(q)){pinI.value=q;sync()}
+ pinI.focus();
 })();
 </script>
-
-
-
-
 <style>
 .snowfall{position:fixed;inset:0;pointer-events:none;z-index:9997;overflow:hidden}
 .snowfall i{position:absolute;top:-14px;background:#fff;border-radius:50%;animation:snowdrift linear infinite,sway ease-in-out infinite alternate}
