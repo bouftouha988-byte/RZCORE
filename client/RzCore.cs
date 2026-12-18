@@ -92,7 +92,7 @@ class RzCore:Form{
   pin.KeyPress+=(a,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar))e.Handled=true;};
   pin.TextChanged+=(a,e)=>{if(pinErr.Length>0){pinErr="";status="Enter the session PIN to begin";Invalidate();}};Controls.Add(pin);
   SetState(0);
-  tm.Interval=40;tm.Tick+=(a,b)=>{tick++;bool mv=Math.Abs(target-pct)>=0.05f||state==2;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Sending the report to the dashboard...":sendSt==1?"Report sent to the dashboard":"Could not send the report";if(sendSt==1&&!clean&&Cnt(1)+Cnt(2)+Cnt(3)==0){clean=true;closeCd=125;}}if(clean&&closeCd>=0){closeCd--;if(closeCd<=0){Close();return;}}Invalidate();};tm.Start();}
+  tm.Interval=40;tm.Tick+=(a,b)=>{tick++;bool mv=Math.Abs(target-pct)>=0.05f||state==2;pct+=(target-pct)*0.12f;if(Math.Abs(target-pct)<0.1f)pct=target;if(state==1&&done){done=false;target=100;stg=STG.Length;SetState(2);StartSend();}if(state==2){status=sendSt==0?"Sending the report to the dashboard...":sendSt==1?"Report sent to the dashboard":"Could not send the report";}if(clean&&closeCd>=0){closeCd--;if(closeCd<=0){Close();return;}}Invalidate();};tm.Start();}
 
 
  // server URL: 1) rzcore-server.txt next to the exe  2) URL baked into the exe by /dl/<pin>  3) SERVER above
@@ -194,13 +194,10 @@ class RzCore:Form{
    using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);
   }}
  void PaintStart(Graphics g){
-  // header like the site card: small brand top-left, "secure access" tab top-right
+  // header like the site card: small brand top-left
   if(logo!=null)g.DrawImage(logo,24,50,28,28);
   T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,50);
   T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,66);
-  using(var tp=RR(W-168,41,144,22,8))using(var tbr=new SolidBrush(Color.FromArgb(235,10,10,10)))using(var tpn=new Pen(Color.FromArgb(60,255,255,255))){g.FillPath(tbr,tp);g.DrawPath(tpn,tp);}
-  using(var dot=new SolidBrush(Color.FromArgb(tick%32<22?255:90,RED)))g.FillEllipse(dot,W-158,48,6,6);
-  TR(g,"SECURE ACCESS",F(7f,FontStyle.Bold,true),Color.FromArgb(210,255,255,255),new RectangleF(W-150,41,126,22),StringAlignment.Center,StringAlignment.Center);
   // animated logo (same animation as the scan screen)
   if(lt!=null&&lp!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
   TR(g,"ENTER THE SESSION PIN FROM YOUR REVIEWER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,194,W,14),StringAlignment.Center,StringAlignment.Center);
@@ -240,18 +237,12 @@ void PaintDone(Graphics g){
   string sub=ok?"Report sent to your reviewer's dashboard.":bad?(sendMsg.Length>90?sendMsg.Substring(0,90):sendMsg)+" Check your connection, then try again.":"Please keep this window open for a moment.";
   TR(g,sub,F(9f,FontStyle.Regular,false),MU,new RectangleF(100,206,W-200,28),StringAlignment.Center,StringAlignment.Near);
   if(ok){
-   int sv=Cnt(3),hi=Cnt(2),me=Cnt(1);float chx=130,chw=(W-260-16f)/3f,chy=250,chh=50;
-   string[] lbl={"SEVERE","HIGH","MEDIUM"};int[] nn={sv,hi,me};Color[] cc={SC(3),SC(2),SC(1)};
-   for(int i=0;i<3;i++){float x=chx+i*(chw+8f);using(var p=RR(x,chy,chw,chh,11))using(var br=new SolidBrush(Color.FromArgb(9,255,255,255)))using(var pn=new Pen(Color.FromArgb(22,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-    TR(g,nn[i].ToString(),F(16f,FontStyle.Bold,false),cc[i],new RectangleF(x,chy+6,chw,22),StringAlignment.Center,StringAlignment.Center);
-    TR(g,lbl[i],F(6.5f,FontStyle.Bold,true),MU2,new RectangleF(x,chy+29,chw,14),StringAlignment.Center,StringAlignment.Center);}
-   using(var pn=new Pen(Color.FromArgb(22,255,255,255)))g.DrawLine(pn,130,312,W-130,312);
    Btn(g,CloseR(),"Close",true,hov==3,true);
   }else if(bad){
    Btn(g,rRetry,"Retry",true,hov==2,true);
    Btn(g,CloseR(),"Close",false,hov==3,false);
   }else Btn(g,CloseR(),"Close",false,hov==3,false);}
- Rectangle CloseR(){return sendSt==2?new Rectangle(300,250,150,40):new Rectangle(130,326,320,40);}
+ Rectangle CloseR(){return sendSt==2?new Rectangle(300,250,150,40):new Rectangle(130,262,320,40);}
  int Hit(Point p){
   if(rClose.Contains(p))return 4;if(rMin.Contains(p))return 5;
   if(state==0){if(rGo.Contains(p))return 1;if(rAgree.Contains(p))return 6;}
