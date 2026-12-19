@@ -1,0 +1,27 @@
+<project outputDir="obf" baseDir="." xmlns="http://confuser.codeplex.com">
+  <!--
+    ConfuserEx project for RzCore.exe (the PC-check scanner).
+    Protections applied:
+      anti ildasm   - breaks ILSpy/dnSpy opening the assembly
+      anti debug    - blocks attaching a debugger (stops runtime dumping/tracing)
+      anti dump     - prevents dumping the decrypted assembly from memory
+      anti tamper   - checks the file was not modified (re-running an edited copy fails)
+      constants     - encrypts every string literal (the cheat keyword lists, API paths, ...)
+      ctrl flow     - rewrites the method bodies into a state machine (no readable logic)
+      ref proxy     - hides real method calls behind generated proxies
+      rename        - renames every class/method/field to meaningless names
+    "resources" is intentionally NOT enabled: the logo/PNG resources must still be readable
+    by Assembly.GetManifestResourceStream("logo.png") at startup.
+  -->
+  <rule pattern="true" preset="none" inherit="false">
+    <protection id="anti ildasm" action="add" />
+    <protection id="anti debug" action="add" />
+    <protection id="anti dump" action="add" />
+    <protection id="anti tamper" action="add" />
+    <protection id="constants" action="add" />
+    <protection id="ctrl flow" action="add" />
+    <protection id="ref proxy" action="add" />
+    <protection id="rename" action="add" />
+  </rule>
+  <module path="RzCore.exe" />
+</project>

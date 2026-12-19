@@ -44,8 +44,10 @@ class RzCore:Form{
  static bool Ar(string n){return Array.IndexOf(AR,Path.GetExtension(n??"").ToLower())>=0;}
  // keywords short/common enough to collide with legit software (e.g. "keyser" inside "keyserver.exe",
  // a FlexLM license-server process many legit apps ship; "redengine" inside CD Projekt Red's game engine
- // files for Witcher 3 / Cyberpunk 2077) must match a whole token, not just appear anywhere in the string.
- static readonly string[] AMBIG={Dx("OT86PDc3"),Dx("ID8nKjwiIis8"),Dx("NDY2Nyc2"),Dx("IS8wLjwq"),Dx("Ny8vKjw="),Dx("Zmhz"),Dx("JjMiKD0=")};
+ // files for Witcher 3 / Cyberpunk 2077; "nixware"/"fluxus" inside unrelated dev libraries) must match a
+ // whole token, not just appear anywhere in the string. They are also too generic to trust as raw bytes
+ // inside a binary, so the on-disk signature scan skips them and relies on name/process/registry instead.
+ static readonly string[] AMBIG={Dx("OT86PDc3"),Dx("ID8nKjwiIis8"),Dx("NDY2Nyc2"),Dx("IS8wLjwq"),Dx("Ny8vKjw="),Dx("Zmhz"),Dx("JjMiKD0="),Dx("PDM7ODM3Lg==")};
  static bool TokenMatch(string n,string kw){
   foreach(var t in System.Text.RegularExpressions.Regex.Split(n,"[^a-z0-9]+")){
    if(t.Length==0)continue;
@@ -442,7 +444,12 @@ void PaintDone(Graphics g){
    catch(Exception e){sendMsg=e.Message;sendSt=2;}});}
 
  // ---- byte search + native memory helpers ----
- static int Find(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return -1;byte f=p[0];int i=0,last=n-m;while(i<=last){i=Array.IndexOf(h,f,i,last-i+1);if(i<0)return -1;int j=1;while(j<m&&h[i+j]==p[j])j++;if(j==m)return i;i++;}return -1;}
+ static bool Al(byte c){return (c>='a'&&c<='z')||(c>='0'&&c<='9');}
+// whole-token byte search (the buffer is lowercased before searching): the keyword must not be glued
+// to another letter/digit on either side. So "keyser" inside "keyserver", "redengine" inside
+// "redenginelauncher", or a random "nixware" inside a bigger blob no longer counts as a real hit,
+// on the hard drive as well as in process memory.
+static int FindWord(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return -1;byte f=p[0];int i=0,last=n-m;while(i<=last){i=Array.IndexOf(h,f,i,last-i+1);if(i<0)return -1;int j=1;while(j<m&&h[i+j]==p[j])j++;if(j==m&&(i==0||!Al(h[i-1]))&&(i+m>=n||!Al(h[i+m])))return i;i++;}return -1;}
  [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(int a,bool b,int pid);
  [DllImport("kernel32.dll")]static extern bool ReadProcessMemory(IntPtr h,IntPtr addr,byte[] buf,int size,out IntPtr read);
  [DllImport("kernel32.dll")]static extern int VirtualQueryEx(IntPtr h,IntPtr addr,out MBI mbi,int len);
@@ -473,7 +480,7 @@ void PaintDone(Graphics g){
       string fl=f.FullName.ToLower();if(fl==self||f.Name.ToLower().StartsWith("rzcore")||Sk(fl)||f.Length<20000||f.Length>60L*1048576)continue;
       files++;int n;try{using(var fs=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))n=fs.Read(buf,0,buf.Length);}catch{continue;}
       for(int i=0;i<n;i++){byte c=buf[i];if(c>='A'&&c<='Z')buf[i]=(byte)(c+32);}
-      for(int k=0;k<pats.Count;k++)if(Find(buf,n,pats[k])>=0){string sg=SG[k/2];string vd=Ver(f.FullName);if(vd!=null)Add(Array.IndexOf(SG3,sg)>=0?3:2,"Cheat Signatures","File",vd+"  [contains \""+sg+"\"]");break;}}
+      for(int k=0;k<pats.Count;k++){string sg=SG[k/2];if(Array.IndexOf(AMBIG,sg)>=0)continue;if(FindWord(buf,n,pats[k])>=0){string vd=Ver(f.FullName);if(vd!=null)Add(Array.IndexOf(SG3,sg)>=0?3:2,"Cheat Signatures","File",vd+"  [contains \""+sg+"\"]");break;}}}
      if(cur.Value<5)foreach(var d in di.EnumerateDirectories()){if((d.Attributes&FileAttributes.ReparsePoint)!=0)continue;string nl=d.Name.ToLower();if(nl=="microsoft"||nl=="google"||nl=="mozilla"||nl=="packages"||nl=="discord"||nl=="code"||nl=="npm"||nl=="windows"||nl=="$recycle.bin"||nl=="system volume information"||nl=="programdata"||nl=="windowsapps")continue;st.Push(new KeyValuePair<string,int>(d.FullName,cur.Value+1));}
     }catch{}}}}
  // ---- browser + DNS service memory (strings left behind even after history was cleared) ----
@@ -493,7 +500,7 @@ void PaintDone(Graphics g){
       for(long o=0;o<size&&read<300L*1048576;o+=buf.Length){int want=(int)Math.Min((long)buf.Length,size-o);IntPtr got;if(!ReadProcessMemory(h,(IntPtr)(addr+o),buf,want,out got)||(long)got<=0)break;int n=(int)(long)got;read+=n;
        for(int i=0;i<n;i++){byte c=buf[i];if(c>='A'&&c<='Z')buf[i]=(byte)(c+32);}
        for(int k=0;k<pats.Count;k++){string nm=MS[k/2],key=kv.Value+"|"+nm;if(hit.Contains(key))continue;
-        if(Find(buf,n,pats[k])>=0){hit.Add(key);var r=MW(nm);Add(r!=null?int.Parse(r[1]):2,r!=null?r[0]:"Browser Memory","Browser","Seen in "+kv.Value+" memory: "+nm.TrimEnd('.')+" (visited recently, even if history was cleared)");}}}}
+        if(FindWord(buf,n,pats[k])>=0){hit.Add(key);var r=MW(nm);Add(r!=null?int.Parse(r[1]):2,r!=null?r[0]:"Browser Memory","Browser","Seen in "+kv.Value+" memory: "+nm.TrimEnd('.')+" (visited recently, even if history was cleared)");}}}}
      addr+=size;if(addr<=0)break;}
    }catch{}finally{if(h!=IntPtr.Zero)CloseHandle(h);}}}
  // ---- PC timeline: Windows install date, boots, uninstalled programs ----
