@@ -182,35 +182,49 @@ class RzCore:Form{
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
   // accumulated snow on the top edge of the card, drawn first so the window controls and brand stay on top
   SnowCap(g);
-  // header: two small window-control dots top-left, centered brand tag, thin red hairline
+  // header like the site's LIVE ANALYSIS panel: brand on the left, badge pinned to the top-right edge
   using(var p=RR(rClose.X,rClose.Y,rClose.Width,rClose.Height,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  TR(g,"RZCORE \u00b7 PC-CHECKER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,14,W,14),StringAlignment.Center,StringAlignment.Center);
-  using(var hl=new LinearGradientBrush(new RectangleF(0,40,W,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(0,255,70,80),Color.FromArgb(160,255,70,80),Color.FromArgb(0,255,70,80)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,0,40,W,1);}
+  Brand(g);
+  Badge(g);
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
   Snow(g);
-  // bottom bar — redesigned: pulsing status dot, percentage as a small pill, glowing fill with a bright top highlight
-  using(var dot=new SolidBrush(Color.FromArgb(220,RED2)))g.FillEllipse(dot,24,392,6,6);
-  T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,36,394);
-  if(state>0){
-   string pctTxt=(int)Math.Round(pct)+"%";var pf=F(9.5f,FontStyle.Bold,true);
-   var sz=g.MeasureString(pctTxt,pf);float pw=sz.Width+18,px=W-24-pw;
-   using(var pb=RR(px,388,pw,18,9))using(var pbr=new SolidBrush(Color.FromArgb(26,RED.R,RED.G,RED.B)))using(var ppen=new Pen(Color.FromArgb(70,RED.R,RED.G,RED.B))){g.FillPath(pbr,pb);g.DrawPath(ppen,pb);}
-   TR(g,pctTxt,pf,RED2,new RectangleF(px,388,pw,18),StringAlignment.Center,StringAlignment.Center);
-  }
-  float trackY=414,trackH=6;
-  using(var p=RR(24,trackY,W-48,trackH,3))using(var br=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(br,p);
+  // footer like the site's panel: eyebrow, status + %, progress bar, then a forensic line
+  float fY=370;
+  T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,24,fY);
+  T(g,status,F(9f,FontStyle.Regular,false),Color.FromArgb(210,255,255,255),24,fY+13);
+  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(11.5f,FontStyle.Bold,true),Color.White,new RectangleF(24,fY+11,W-48,18),StringAlignment.Far,StringAlignment.Center);
+  float trackY=fY+38,trackH=6;
+  using(var p=RR(24,trackY,W-48,trackH,3))using(var br=new SolidBrush(Color.FromArgb(24,255,255,255)))g.FillPath(br,p);
   float w=(W-48)*pct/100f;
   if(w>=6){
    using(var glow=RR(24,trackY-2,w+4,trackH+4,5))using(var gbr=new SolidBrush(Color.FromArgb(28,RED.R,RED.G,RED.B)))g.FillPath(gbr,glow);
    using(var p=RR(24,trackY,w,trackH,3))using(var br=new LinearGradientBrush(new RectangleF(24,trackY,w,trackH),Color.FromArgb(230,180,22,30),Color.FromArgb(255,255,150,145),0f))g.FillPath(br,p);
-   using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);
-  }}
+   using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);}
+  T(g,"FORENSIC ENGINE ONLINE",F(7f,FontStyle.Bold,true),MU2,24,fY+50);
+  TR(g,state==0?"IDLE":state==1?"SCANNING":"COMPLETE",F(7f,FontStyle.Bold,true),MU2,new RectangleF(24,fY+50,W-48,10),StringAlignment.Far,StringAlignment.Center);
+}
+ // small brand block top-left: logo tile + wordmark, exactly like the site's .top
+ void Brand(Graphics g){
+  if(logo!=null)g.DrawImage(logo,24,40,28,28);
+  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,40);
+  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,56);
+ }
+ // "LIVE ANALYSIS" badge pinned to the top-right edge, like the site's .badge: a black pill with
+ // rounded bottom corners and a pulsing red dot
+ void Badge(Graphics g){
+  float bw=118,bh=26,bx=W-22-bw;
+  using(var p=new GraphicsPath()){
+   p.AddLine(bx,0,bx+bw,0);p.AddLine(bx+bw,0,bx+bw,bh-13);
+   p.AddArc(bx+bw-13,bh-13,13,13,0,90);p.AddLine(bx+bw-13,bh,bx+13,bh);
+   p.AddArc(bx,bh-13,13,13,90,90);p.AddLine(bx,bh-13,bx,0);p.CloseFigure();
+   using(var br=new SolidBrush(Color.FromArgb(10,10,10)))g.FillPath(br,p);
+   using(var pn=new Pen(Color.FromArgb(40,255,255,255)))g.DrawPath(pn,p);}
+  float pl=.3f+.7f*(float)(.5+.5*Math.Sin(tick*.12));
+  using(var db=new SolidBrush(Color.FromArgb((int)(255*pl),RED)))g.FillEllipse(db,bx+14,10,6,6);
+  TR(g,"LIVE ANALYSIS",F(7.5f,FontStyle.Bold,true),Color.FromArgb(205,255,255,255),new RectangleF(bx+26,0,bw-30,bh),StringAlignment.Near,StringAlignment.Center);
+ }
  void PaintStart(Graphics g){
-  // header like the site card: small brand top-left
-  if(logo!=null)g.DrawImage(logo,24,50,28,28);
-  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,50);
-  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,66);
   // animated logo (same animation as the scan screen)
   if(lt!=null&&lp!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
   TR(g,"ENTER THE SESSION PIN FROM YOUR REVIEWER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,194,W,14),StringAlignment.Center,StringAlignment.Center);
@@ -224,14 +238,7 @@ class RzCore:Form{
   TR(g,"I agree to this PC scan \u2014 only suspicious matches are sent to your reviewer. Nothing else leaves your PC.",F(8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+24,cr.Y+2,cr.Width-24,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
  void PaintScan(Graphics g){
   if(lt!=null&&lp!=null)LogoAnim(g,180,91,.3929f);else Orb(g,W/2f,170,1f,1f);
-  TR(g,"Scanning your PC",F(12.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,267,W,20),StringAlignment.Center,StringAlignment.Center);
-  TR(g,status,F(8.5f,FontStyle.Regular,false),MU,new RectangleF(100,289,W-200,24),StringAlignment.Center,StringAlignment.Near);
-  float sx=100,sy=325,sh=5,sw=(W-200-8f*(STG.Length-1))/STG.Length;
-  for(int i=0;i<STG.Length;i++){bool done=i<stg,act=i==stg;Color c=done?OK:act?RED:Color.FromArgb(40,255,255,255);
-   float segx=sx+i*(sw+8f);
-   if(act)using(var glow=RR(segx-2,sy-2,sw+4,sh+4,5))using(var gbr=new SolidBrush(Color.FromArgb(55,RED.R,RED.G,RED.B)))g.FillPath(gbr,glow);
-   using(var p=RR(segx,sy,sw,sh,2.5f))using(var br=new SolidBrush(c)){g.FillPath(br,p);
-    if(done){using(var hl=RR(segx,sy,sw,1.6f,1))using(var hbr=new SolidBrush(Color.FromArgb(70,255,255,255)))g.FillPath(hbr,hl);}}}}
+}
 void PaintDone(Graphics g){
   if(clean){
    // nothing was found at all — no severity breakdown to show, just the logo, then the app closes itself
