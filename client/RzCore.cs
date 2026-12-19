@@ -155,22 +155,33 @@ class RzCore:Form{
   glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
  // soft snow drifting over the whole window, looping forever via the animation tick we already have
  void Snow(Graphics g){
-  using(var br=new SolidBrush(Color.FromArgb(110,255,255,255))){
-   for(int i=0;i<18;i++){
+  using(var br=new SolidBrush(Color.FromArgb(150,255,255,255))){
+   for(int i=0;i<30;i++){
     float speed=.45f+(i%5)*.1f;
     float baseX=(i*47f)%(W-10)+5;
     float sway=(float)Math.Sin((tick+i*17)*0.025f)*6f;
     float x=baseX+sway;
     float y=((tick*speed)+i*53f)%(H+16)-10;
-    float sz=1.3f+(i%3)*0.7f;
+    float sz=1.2f+(i%3)*0.8f;
     g.FillEllipse(br,x,y,sz,sz);
    }
+  }
+ }
+ // accumulated snow along the top edge of the card — same look as the site's .snowcap:
+ // a solid band plus rounded scallops that gently float and drift sideways, clipped by the rounded window
+ void SnowCap(Graphics g){
+  float fy=(float)Math.Sin(tick*0.05f)*1.4f,drift=(tick*0.5f)%28f;
+  using(var br=new SolidBrush(Color.FromArgb(252,250,251,255))){
+   g.FillRectangle(br,-4,-5+fy,W+8,11);
+   for(float x=-56f-drift;x<W+28;x+=28f)g.FillEllipse(br,x,-14+fy,26,26);
   }
  }
  protected override void OnPaintBackground(PaintEventArgs e){if(bg!=null)e.Graphics.DrawImageUnscaled(bg,0,0);}
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+  // accumulated snow on the top edge of the card, drawn first so the window controls and brand stay on top
+  SnowCap(g);
   // header: two small window-control dots top-left, centered brand tag, thin red hairline
   using(var p=RR(rClose.X,rClose.Y,rClose.Width,rClose.Height,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
