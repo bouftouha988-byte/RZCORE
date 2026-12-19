@@ -74,7 +74,7 @@ class RzCore:Form{
  System.Windows.Forms.Timer tm=new System.Windows.Forms.Timer();
  Dictionary<string,Font> fc=new Dictionary<string,Font>();
  static readonly Color RED=Color.FromArgb(245,43,53),RED2=Color.FromArgb(255,115,107),OK=Color.FromArgb(61,220,151),MU=Color.FromArgb(150,150,156),MU2=Color.FromArgb(96,96,102);
- readonly Rectangle rGo=new Rectangle(160,276,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,324,320,34),rClose=new Rectangle(20,15,10,10),rMin=new Rectangle(36,15,10,10);
+ readonly Rectangle rGo=new Rectangle(160,276,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,324,320,34);
  [STAThread]static void Main(){try{if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true});return;}}catch{return;}
   Application.EnableVisualStyles();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
   Application.ThreadException+=(a,e)=>{Log(e.Exception);};AppDomain.CurrentDomain.UnhandledException+=(a,e)=>{Log(e.ExceptionObject as Exception??new Exception("unhandled"));};
@@ -180,11 +180,9 @@ class RzCore:Form{
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-  // accumulated snow on the top edge of the card, drawn first so the window controls and brand stay on top
+  // accumulated snow on the top edge of the card, drawn first so the brand and badge stay on top
   SnowCap(g);
   // header like the site's LIVE ANALYSIS panel: brand on the left, badge pinned to the top-right edge
-  using(var p=RR(rClose.X,rClose.Y,rClose.Width,rClose.Height,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
-  using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   Brand(g);
   Badge(g);
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
@@ -237,8 +235,7 @@ class RzCore:Form{
   if(agree)using(var pn=new Pen(Color.White,1.8f)){g.DrawLines(pn,new[]{new PointF(cr.X+5,cr.Y+17),new PointF(cr.X+8,cr.Y+20.5f),new PointF(cr.X+14,cr.Y+13)});}
   TR(g,"I agree to this PC scan \u2014 only suspicious matches are sent to your reviewer. Nothing else leaves your PC.",F(8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+24,cr.Y+2,cr.Width-24,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
  void PaintScan(Graphics g){
-  if(lt!=null&&lp!=null)LogoAnim(g,180,91,.3929f);else Orb(g,W/2f,170,1f,1f);
-}
+  if(lt!=null&&lp!=null)LogoAnim(g,161,123,.46f);else Orb(g,W/2f,196,1f,1f);}
 void PaintDone(Graphics g){
   if(clean){
    // nothing was found at all — no severity breakdown to show, just the logo, then the app closes itself
@@ -264,13 +261,11 @@ void PaintDone(Graphics g){
   }else Btn(g,CloseR(),"Close",false,hov==3,false);}
  Rectangle CloseR(){return sendSt==2?new Rectangle(300,250,150,40):new Rectangle(130,262,320,40);}
  int Hit(Point p){
-  if(rClose.Contains(p))return 4;if(rMin.Contains(p))return 5;
   if(state==0){if(rGo.Contains(p))return 1;if(rAgree.Contains(p))return 6;}
   if(state==2){if(sendSt==2&&rRetry.Contains(p))return 2;if(CloseR().Contains(p))return 3;}
   return 0;}
  protected override void OnMouseMove(MouseEventArgs e){int h=Hit(e.Location);if(h!=hov){hov=h;Cursor=h>0?Cursors.Hand:Cursors.Default;Invalidate();}}
  protected override void OnMouseDown(MouseEventArgs e){int h=Hit(e.Location);
-  if(h==4){Close();return;}if(h==5){WindowState=FormWindowState.Minimized;return;}
   if(h==1){Start();return;}if(h==6){agree=!agree;Invalidate();return;}if(h==2){StartSend();return;}if(h==3){Close();return;}
   ReleaseCapture();SendMessage(Handle,0xA1,2,0);}
  // ---------------- scanning ----------------
