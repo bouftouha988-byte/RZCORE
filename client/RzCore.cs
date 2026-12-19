@@ -131,6 +131,12 @@ class RzCore:Form{
  // ---------------- painting ----------------
  void Card(Graphics g,float x,float y,float w,float h,float r,int a){using(var p=RR(x,y,w,h,r)){using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(a+10,255,255,255),Color.FromArgb(Math.Max(4,a-8),255,255,255),70f))g.FillPath(br,p);using(var pn=new Pen(Color.FromArgb(38,255,255,255)))g.DrawPath(pn,p);}}
  void T(Graphics g,string t,Font f,Color c,float x,float y){using(var b=new SolidBrush(c))g.DrawString(t,f,b,x,y);}
+ // mono text drawn with tracking (extra gap between glyphs, in em) to match the site's letter-spacing
+ void TS(Graphics g,string t,Font f,Color c,float x,float y,float em){
+  var sf=StringFormat.GenericTypographic;using(var b=new SolidBrush(c)){float sp=f.Size*em;foreach(char ch in t){string s=ch.ToString();g.DrawString(s,f,b,x,y,sf);x+=g.MeasureString(s,f,PointF.Empty,sf).Width+sp;}}}
+ // same as TS but anchored on its right edge (used for the trailing SCANNING / COMPLETE label)
+ void TSR(Graphics g,string t,Font f,Color c,float rx,float y,float em){
+  var sf=StringFormat.GenericTypographic;float sp=f.Size*em,w=0f;foreach(char ch in t)w+=g.MeasureString(ch.ToString(),f,PointF.Empty,sf).Width+sp;TS(g,t,f,c,rx-w,y,em);}
  void TR(Graphics g,string t,Font f,Color c,RectangleF r,StringAlignment h,StringAlignment v){using(var b=new SolidBrush(c))g.DrawString(t,f,b,r,new StringFormat{Alignment=h,LineAlignment=v,Trimming=StringTrimming.EllipsisCharacter});}
  void Btn(Graphics g,Rectangle r,string t,bool primary,bool hover,bool enabled){
   using(var p=RR(r.X,r.Y,r.Width,r.Height,12)){
@@ -189,18 +195,18 @@ class RzCore:Form{
   Snow(g);
   // footer like the site's panel: eyebrow, status + %, progress bar, then a forensic line
   float fY=370;
-  T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,24,fY);
-  T(g,status,F(9f,FontStyle.Regular,false),Color.FromArgb(210,255,255,255),24,fY+13);
-  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(11.5f,FontStyle.Bold,true),Color.White,new RectangleF(24,fY+11,W-48,18),StringAlignment.Far,StringAlignment.Center);
-  float trackY=fY+38,trackH=6;
-  using(var p=RR(24,trackY,W-48,trackH,3))using(var br=new SolidBrush(Color.FromArgb(24,255,255,255)))g.FillPath(br,p);
+  TS(g,"SYSTEM ANALYSIS",F(8f,FontStyle.Bold,true),MU2,24,fY,.18f);
+  T(g,status,F(11f,FontStyle.Regular,true),Color.FromArgb(204,255,255,255),24,fY+13);
+  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(14f,FontStyle.Bold,true),Color.White,new RectangleF(24,fY+11,W-48,18),StringAlignment.Far,StringAlignment.Center);
+  float trackY=fY+38,trackH=7;
+  using(var p=RR(24,trackY,W-48,trackH,3.5f))using(var br=new SolidBrush(Color.FromArgb(20,255,255,255)))g.FillPath(br,p);
   float w=(W-48)*pct/100f;
   if(w>=6){
    using(var glow=RR(24,trackY-2,w+4,trackH+4,5))using(var gbr=new SolidBrush(Color.FromArgb(28,RED.R,RED.G,RED.B)))g.FillPath(gbr,glow);
-   using(var p=RR(24,trackY,w,trackH,3))using(var br=new LinearGradientBrush(new RectangleF(24,trackY,w,trackH),Color.FromArgb(230,180,22,30),Color.FromArgb(255,255,150,145),0f))g.FillPath(br,p);
+   using(var p=RR(24,trackY,w,trackH,3.5f))using(var br=new LinearGradientBrush(new RectangleF(24,trackY,w,trackH),Color.FromArgb(230,245,43,53),Color.FromArgb(255,255,115,107),0f))g.FillPath(br,p);
    using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);}
-  T(g,"FORENSIC ENGINE ONLINE",F(7f,FontStyle.Bold,true),MU2,24,fY+50);
-  TR(g,state==0?"IDLE":state==1?"SCANNING":"COMPLETE",F(7f,FontStyle.Bold,true),MU2,new RectangleF(24,fY+50,W-48,10),StringAlignment.Far,StringAlignment.Center);
+  TS(g,"FORENSIC ENGINE ONLINE",F(8f,FontStyle.Bold,true),MU2,24,fY+50,.18f);
+  TSR(g,state==0?"IDLE":state==1?"SCANNING":"COMPLETE",F(8f,FontStyle.Bold,true),MU2,W-24,fY+50,.18f);
 }
  // small brand block top-left: logo tile + wordmark, exactly like the site's .top
  void Brand(Graphics g){
