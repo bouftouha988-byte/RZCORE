@@ -51,10 +51,12 @@ const maskId=id=>{id=String(id==null?'':id);if(/^e:/.test(id))return 'e:'+id.sli
 // The cache (db.avatars) is filled once per ID through the bot token, so an avatar shows up even
 // when that player/member never logged in on the site. Empty string = this ID has no Discord avatar.
 const ava=id=>{id=String(id||'');const u=db.users[id],pl=db.players[id],c=db.avatars[id];return (u&&u.avatar)||(pl&&pl.avatar)||(c&&c.url)||''};
-const avBusy={};
-async function avFetch(id){id=String(id||'');if(!/^\d{15,22}$/.test(id))return'';const cur=ava(id);if(cur)return cur;if(db.avatars[id])return db.avatars[id].url||'';if(!E.DISCORD_BOT_TOKEN||avBusy[id])return'';avBusy[id]=1;try{const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});const url=(d&&d.id&&d.avatar)?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'';db.avatars[id]={url,at:Date.now()};return url}catch{return''}finally{delete avBusy[id]}}
-// resolve a batch of unknown avatars before sending a list; they are cached, so it only costs once
-async function avMany(ids){if(!E.DISCORD_BOT_TOKEN)return;const miss=[...new Set(ids.map(String))].filter(id=>/^\d{15,22}$/.test(id)&&!ava(id)&&!db.avatars[id]);if(!miss.length)return;let i=0;await Promise.all(Array.from({length:Math.min(8,miss.length)},async()=>{while(i<miss.length)await avFetch(miss[i++])}));save()}
+const avBusy={},AVMISS_TTL=36e5; // a failed lookup is remembered 1h so a Discord block never becomes a retry storm
+async function avFetch(id){id=String(id||'');if(!/^\d{15,22}$/.test(id))return'';const cur=ava(id);if(cur)return cur;const c=db.avatars[id];if(c&&(c.url||Date.now()-(c.at||0)<AVMISS_TTL))return c.url||'';if(!E.DISCORD_BOT_TOKEN||avBusy[id])return'';avBusy[id]=1;try{const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});const url=(d&&d.id&&d.avatar)?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'';db.avatars[id]={url,at:Date.now()};return url}catch{return''}finally{delete avBusy[id]}}
+// resolve a batch of unknown avatars before sending a list; they are cached, so it only costs once.
+// Capped + low concurrency: firing hundreds of bot calls at once gets the whole token globally
+// rate-limited by Discord, which then also breaks logins.
+async function avMany(ids){if(!E.DISCORD_BOT_TOKEN)return;const miss=[...new Set(ids.map(String))].filter(id=>/^\d{15,22}$/.test(id)&&!ava(id)&&!db.avatars[id]).slice(0,40);if(!miss.length)return;let i=0;await Promise.all(Array.from({length:Math.min(3,miss.length)},async()=>{while(i<miss.length)await avFetch(miss[i++])}));save()}
 const post=async(url,c)=>{try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)})}catch(e){console.error('Log webhook failed:',e.message)}};
 // one entry = a branded Discord card (IDs masked) + an encrypted row in db.logs. `who` = the player's
 // avatar URL, shown on the card so staff sees the face; falls back to the logo. Never throws, never blocks.
@@ -102,8 +104,14 @@ const score=id=>(id&&db.players[id])?db.players[id].score:100;
 const redir=(res,l)=>{const h={Location:l};if(res.getHeader('Set-Cookie'))h['Set-Cookie']=res.getHeader('Set-Cookie');res.writeHead(302,h);res.end()};
 
 const pinFails={};
+// Global pacer: Discord applies a GLOBAL rate limit per token. Firing many calls at once (avatar
+// lookups) gets the whole token temporarily blocked, which then breaks logins too. So every call is
+// spaced out, and a 429 (with retry_after) is waited out once instead of hammering the API.
+const DJ_GAP=250;let djReady=0;
+const djPause=async()=>{const w=djReady-Date.now();djReady=Math.max(Date.now(),djReady)+DJ_GAP;if(w>0)await new Promise(r=>setTimeout(r,w))};
 // Discord call that never crashes: custom User-Agent (Discord blocks generic ones from cloud hosts) + readable error if the answer is not JSON
-const dj=async(url,o={})=>{try{const r=await fetch(url,{...o,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}}),tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+e.message}}};
+const dj=async(url,o={})=>{try{let r;for(let i=0;i<2;i++){await djPause();r=await fetch(url,{...o,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}});if(r.status!==429)break;const j=await r.json().catch(()=>({})),ra=Math.min(30,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||3));djReady=Date.now()+ra*1000;console.warn('Discord 429, waiting '+ra+'s'+(j.global?' (global)':''));if(i===0)await new Promise(x=>setTimeout(x,ra*1000))}
+ const tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+e.message}}};
 // readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
 const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
 // name + avatar for a Discord ID: from a known account, or from Discord if DISCORD_BOT_TOKEN is set (optional)
@@ -128,8 +136,11 @@ const srv=http.createServer(async(req,res)=>{
  secHeaders(res,p.startsWith('/api/'));
  const me=(()=>{const s=rd(cookies(req).s);return s&&s.exp>Date.now()&&UID(s.id)})();
  try{
+ // Blacklisted accounts never reach the site: black screen instead of the normal pages
+ if(me&&isBlack(me.id)&&(p==='/'||p==='/app'||p==='/index.html'||p==='/dashboard.html')){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','blocked.html')))}
  if(p==='/'||p==='/app'||p==='/index.html'){const fl=path.join(__dirname,'..','WEBSITE','index.html');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(fl))}
  if(p==='/dashboard.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','dashboard.html')))}
+ if(p==='/blocked.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','blocked.html')))}
  if(p==='/auth/discord'){if(!CID)return send(res,500,{error:'DISCORD_CLIENT_ID not set'});
   const st=crypto.randomBytes(12).toString('hex');setc(res,'st',mk({st}),600);
   return redir(res,`https://discord.com/oauth2/authorize?client_id=${CID}&response_type=code&scope=identify&redirect_uri=${encodeURIComponent(BASE+'/auth/discord/callback')}&state=${st}`)}
