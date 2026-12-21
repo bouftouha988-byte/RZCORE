@@ -63,7 +63,9 @@ const redir=(res,l)=>{const h={Location:l};if(res.getHeader('Set-Cookie'))h['Set
 
 const pinFails={};
 // Discord call that never crashes: custom User-Agent (Discord blocks generic ones from cloud hosts) + readable error if the answer is not JSON
-const dj=async(url,o={})=>{try{const r=await fetch(url,{...o,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}}),tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered '+r.status+': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,160)}}}catch(e){return{error:'Cannot reach Discord: '+e.message}}};
+const dj=async(url,o={})=>{try{const r=await fetch(url,{...o,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}}),tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+e.message}}};
+// readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
+const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
 // name + avatar for a Discord ID: from a known account, or from Discord if DISCORD_BOT_TOKEN is set (optional)
 async function lookup(id){const u=db.users[id];if(u&&!u.pending)return{name:u.name,avatar:u.avatar||''};if(!E.DISCORD_BOT_TOKEN)return{};const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});if(!d||!d.id)return{};return{name:d.global_name||d.username,avatar:d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:''}}
 const pinfo=id=>{const pl=db.players[id]||{},u=db.users[id]||{};return{id,name:pl.name||u.name||'',avatar:pl.avatar||u.avatar||'',score:pl.score==null?100:pl.score,marks:pl.marks||0,scans:db.scans.filter(x=>x.discord===id).length,last:pl.last||0,signed:!!(u.id&&!u.pending&&u.via==='discord')}};
@@ -95,9 +97,9 @@ const srv=http.createServer(async(req,res)=>{
   if(!c||c.st!==u.searchParams.get('state')||!u.searchParams.get('code')){res.writeHead(400);return res.end('Invalid state')}
   if(!CSEC){res.writeHead(500);return res.end('DISCORD_CLIENT_SECRET not set')}
   const t=await dj('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CID,client_secret:CSEC,grant_type:'authorization_code',code:u.searchParams.get('code'),redirect_uri:BASE+'/auth/discord/callback'})});
-  if(!t.access_token){console.error('Discord token error:',t);res.writeHead(400);return res.end('Discord login failed: '+(t.error_description||t.error||'unknown')+' (check client secret and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)')}
+  if(!t.access_token){console.error('Discord token error:',t);res.writeHead(400);return res.end('Discord login failed: '+djErr(t)+' (check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)')}
   const d=await dj('https://discord.com/api/users/@me',{headers:{Authorization:'Bearer '+t.access_token}});
-  if(!d.id){res.writeHead(400);return res.end('Discord login failed: '+(d.error||'unknown'))}
+  if(!d.id){res.writeHead(400);return res.end('Discord login failed: '+djErr(d))}
   const old=db.users[d.id]||{};db.users[d.id]={...old,id:d.id,name:d.global_name||d.username,avatar:d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'',role:(d.id===OWNER&&!old.demoted)?'owner':(old.role||'user'),via:'discord'};
   delete db.users[d.id].pending;try{await saveNow()}catch(e){console.error('SAVE FAILED:',e.message)}
   setc(res,'s',mk({id:d.id,exp:Date.now()+6048e5}));return redir(res,'/#dashboard')}
