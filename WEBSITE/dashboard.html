@@ -309,24 +309,10 @@ function shell(act,content){const on=k=>act===k||(act==='scan'&&k==='scans')||(a
   $('div',{class:'me'},avatar(),$('div',{},$('b',{},U.name),$('small',{},roleName(U))),$('button',{class:'ib',title:'Log out','aria-label':'Log out',onclick:out},ic('out')))),
   $('main',{},$('header',{class:'top'},$('div',{class:'crumb'},'RzCore',ic('chev'),$('b',{},TITLE[act]||'Dashboard')),DEMO?$('span',{class:'demo',title:'Server not detected. Data stays in this browser.'},'Demo mode'):'',$('a',{class:'btn alt sm',href:SUPPORT,target:'_blank',rel:'noopener'},ic('chat'),'Support'),$('button',{class:'btn sm',onclick:newScan},ic('plus'),'New scan')),$('div',{class:'page'},trialBanner(),content)))}
 async function route(){clearInterval(timer);const[h,a]=(location.hash.slice(1)||'dashboard').split('-');
- if(!U||h==='login'&&!U){root.replaceChildren(login());return}
+ if(!U){location.replace('index.html#login');return}
  D=await api('scans');if(D&&D.error)toast(D.error);if(!D||!D.scans)D={scans:[],pins:[]};
  const V={dashboard,scans,scan,session,downloads,guide,account,players,crew};if(isStaff(U)){V.members=members;V.blacklist=blacklist;V.maintenance=maintenance}root.replaceChildren(shell(V[h]?h:'dashboard',(V[h]||dashboard)(a)));scrollTo(0,0);fx()}
 addEventListener('hashchange',route);
-/* ---------- login ---------- */
-function login(){const err=$('div',{class:'err',role:'alert'}),em=$('input',{id:'em',type:'email',placeholder:'you@example.com',autocomplete:'email'}),pw=$('input',{id:'pw',type:'password',placeholder:'8+ characters',autocomplete:'current-password'});
- const go=p=>async()=>{err.textContent='';const r=await api(p,{email:em.value,password:pw.value});if(r.error)err.textContent=r.error;else{U=(await api('me')).user;location.hash='#dashboard';route()}};
- pw.addEventListener('keydown',e=>e.key==='Enter'&&go('login')());
- const F=[['shield','Secure authentication','Discord OAuth or email, with hashed passwords.'],['lock','Restricted access','Authorized customers only.'],['clock','Temporary sessions','Every scan PIN expires after 24 hours.']];
- return $('div',{class:'auth'},$('section',{class:'left'},$('a',{class:'back',href:'index.html'},ic('left'),'Back to home'),$('span',{class:'badge'},$('i'),'AUTHENTICATION ONLINE'),$('h1',{},'Secure access ',$('em',{},'starts here.')),$('p',{},'Sign in to generate scan sessions, follow them live and read every suspicious file ranked by danger.'),$('div',{class:'featrow'},...F.map(([i,t,s])=>$('div',{class:'feat'},$('div',{class:'ico'},ic(i)),$('div',{},$('b',{},t),$('span',{},s)))))),
-  $('section',{class:'right'},$('div',{class:'box'},$('span',{class:'eyebrow'},'Customer authentication'),$('h2',{},'Welcome back.'),$('p',{class:'sub'},'Sign in to continue to the RzCore dashboard.'),
-   BOOTERR?$('div',{class:'dm'},ic('alert'),$('span',{},BOOTERR)):'',
-   DEMO?$('div',{class:'dm'},ic('alert'),$('span',{},'Demo mode: no server detected. Any email and an 8+ character password will work. Run start.bat for real scans.')):'',
-   DEMO?$('button',{class:'btn alt w',onclick:()=>toast('Discord login needs the server (start.bat)')},ic('chat'),'Continue with Discord'):$('a',{class:'btn w',href:'/auth/discord'},ic('chat'),'Continue with Discord'),
-   $('div',{class:'or'},'or use email'),$('div',{class:'fld'},$('label',{for:'em'},'Email'),em),$('div',{class:'fld'},$('label',{for:'pw'},'Password'),pw),err,
-   $('div',{class:'row'},$('button',{class:'btn',onclick:go('login')},'Sign in'),$('button',{class:'btn alt',onclick:go('register')},'Create account')),
-   $('a',{class:'btn alt w',style:'margin-top:14px',href:SUPPORT,target:'_blank',rel:'noopener'},ic('chat'),'Need help? Join the support Discord'),
-   $('p',{class:'fine'},'Your password is hashed and never shared. By continuing you agree that scans only run with the player\'s consent.'))))}
 /* ---------- helpers ---------- */
 async function startTrial(){const r=await api('trial',{});if(r&&r.ok){toast('Free trial started: 24 hours of access');setTimeout(()=>location.reload(),900)}else modal('Free trial unavailable',(r&&r.error)||'Could not start the trial.',$('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},$('a',{class:'btn',href:'https://discord.gg/uGrWkMn9QU',target:'_blank',rel:'noopener'},'Buy on Discord'),$('a',{class:'btn alt',href:'index.html#home-pricing'},'See plans')))}
 const trialNote='One free trial per Discord account and per network. To stop multi-accounts we check your Discord ID and your IP address (the IP is stored only as a hash).';

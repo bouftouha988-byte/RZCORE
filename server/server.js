@@ -108,12 +108,13 @@ const htmlErr=(res,c,t)=>{t=String(t).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt
 const pinFails={};
 // Global pacer: Discord applies a GLOBAL rate limit per token. Firing many calls at once (avatar
 // lookups) gets the whole token temporarily blocked, which then breaks logins too. So every call is
-// spaced out, and a 429 (with retry_after) is waited out once instead of hammering the API.
+// spaced out, and a 429 (with retry_after) is waited out and retried instead of hammering the API.
 const DJ_GAP=250;let djReady=0;
 const djPause=async()=>{const w=djReady-Date.now();djReady=Math.max(Date.now(),djReady)+DJ_GAP;if(w>0)await new Promise(r=>setTimeout(r,w))};
 // Discord call that never crashes: custom User-Agent (Discord blocks generic ones from cloud hosts) + readable error if the answer is not JSON
-const dj=async(url,o={})=>{try{let r;for(let i=0;i<2;i++){await djPause();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12e3);try{r=await fetch(url,{...o,signal:ac.signal,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}})}finally{clearTimeout(tm)}if(r.status!==429)break;const j=await r.json().catch(()=>({})),ra=Math.min(30,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||3));djReady=Date.now()+ra*1000;console.warn('Discord 429, waiting '+ra+'s'+(j.global?' (global)':''));if(i===0)await new Promise(x=>setTimeout(x,ra*1000))}
- const tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+(e.name==='AbortError'?'timed out after 12s':e.message)}}};
+const dj=async(url,o={})=>{try{let r,tx;for(let i=0;i<3;i++){await djPause();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12e3);try{r=await fetch(url,{...o,signal:ac.signal,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}})}finally{clearTimeout(tm)}
+  tx=await r.text();if(r.status!==429)break;let j={};try{j=JSON.parse(tx)}catch{}const ra=Math.min(20,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||2));djReady=Date.now()+ra*1000;console.warn('Discord 429 ('+(j.global?'global':'route')+'), waiting '+ra+'s');if(i<2)await new Promise(x=>setTimeout(x,ra*1000))}
+ try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx&&tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+(e.name==='AbortError'?'timed out after 12s':e.message)}}};
 // readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
 const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
 // name + avatar for a Discord ID: from a known account, or from Discord if DISCORD_BOT_TOKEN is set (optional)
