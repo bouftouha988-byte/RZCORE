@@ -17,8 +17,29 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
-      # Optional: names + avatars for Discord IDs that never signed in
+      # Needed to show a player/member avatar + name even when that person never logged in
+      # (server-side Discord lookup). Without it, avatars only come from real Discord logins.
       - key: DISCORD_BOT_TOKEN
         sync: false
       - key: BASE_URL
+        sync: false
+      # Logs: one Discord webhook URL per channel (Discord server > Channel settings > Integrations > Webhooks).
+      # Leave a value empty to disable that log type. Secrets stay in Render, never in the code.
+      - key: WEBHOOK_SITE_ON
+        sync: false
+      - key: WEBHOOK_SITE_OFF
+        sync: false
+      - key: WEBHOOK_LOGIN
+        sync: false
+      - key: WEBHOOK_MULTI_ACC
+        sync: false
+      - key: WEBHOOK_ADMIN_ADD
+        sync: false
+      - key: WEBHOOK_BLACKLIST
+        sync: false
+      - key: WEBHOOK_ALL
+        sync: false
+      # Optional: dedicated key to encrypt logs at rest. If unset it is derived from SESSION_SECRET.
+      # WARNING: keep it stable, otherwise older encrypted logs can no longer be decrypted.
+      - key: LOG_KEY
         sync: false

@@ -224,6 +224,7 @@ tbody tr:hover{transform:none;background:rgba(255,255,255,.025)}
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
 </defs></svg>
 <div id="root"></div>
 <script>
@@ -259,6 +260,11 @@ function demo(p,b){b=b||{};const[path,qs]=p.split('?'),pin=b.pin||new URLSearchP
   if(m.role==='owner')return{error:'You cannot change this account'};if(b.role!=='founder'&&m.exp===0&&b.duration!=='lifetime')return{error:'Already lifetime. Remove the access first to change it.'};
   const now=Date.now();m.role=b.role;if(b.role==='founder')delete m.exp;else{const mm=/^(\d{1,4})([hdwmy])$/.exec(b.duration||''),ms=b.duration==='lifetime'?0:(mm?+mm[1]*({h:36e5,d:864e5,w:6048e5,m:2592e6,y:31536e6})[mm[2]]:0),base=m.exp>now?m.exp:now;m.exp=b.duration==='lifetime'?0:base+ms}save();return{ok:true}}
  if(path==='admin/remove'){const L=memD(),m=L.find(x=>x.id===b.id);if(!m)return{error:'Member not found'};if(m.role==='owner'||m.id===M.u.id)return{error:'You cannot remove this account'};M.mem=L.filter(x=>x!==m);save();return{ok:true}}
+ if(path==='admin/blacklist'){M.bl=M.bl||{};M.lg=M.lg||[];if(b.action){const id=String(b.id||'').trim();if(!/^\d{15,22}$/.test(id))return{error:'Enter a valid Discord ID (17 to 19 digits)'};
+  if(b.action==='remove'){if(!M.bl[id])return{error:'This ID is not blacklisted'};delete M.bl[id];M.lg.unshift({kind:'blacklist',text:'ID removed from the blacklist by staff',at:Date.now()})}
+  else{if(M.bl[id])return{error:'This ID is already blacklisted'};M.bl[id]={at:Date.now(),by:'demo',reason:String(b.reason||'')};M.lg.unshift({kind:'blacklist',text:'ID blacklisted from the site by staff',at:Date.now()})}
+  save();return{ok:true}}
+  return{blacklist:Object.entries(M.bl).map(([id,v])=>({id,name:'',at:v.at,by:'demo',reason:v.reason||''})).sort((a,c)=>c.at-a.at),logs:M.lg.slice(0,80)}}
  if(path==='scan/mark'){const sc=M.scans.find(x=>x.pin===String(b.pin));if(!sc)return{error:'Report not found'};if(!/^\d{15,22}$/.test(b.discord||''))return{error:'Enter a valid Discord ID (17 to 19 digits)'};
   M.pl=M.pl||{};const pl=M.pl[b.discord]||(M.pl[b.discord]={score:100,marks:0});sc.discord=b.discord;
   if(b.cheater){if(sc.marked)return{error:'This report is already marked as cheater'};sc.marked=true;pl.marks++;pl.score=Math.max(0,pl.score-5)}
@@ -274,8 +280,8 @@ function demo(p,b){b=b||{};const[path,qs]=p.split('?'),pin=b.pin||new URLSearchP
  return{}}
 async function api(p,b){if(DEMO)return demo(p,b);try{const r=await fetch('/api/'+p,{credentials:'same-origin',...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{})}),t=await r.text();try{return JSON.parse(t)}catch{return{error:'Server error ('+r.status+'). Open the site from your RzCore server address, not from a static host.'}}}catch{return{error:'Server not reachable. Free hosts need a few seconds to wake up: wait and try again.'}}}
 /* ---------- shell ---------- */
-const NAV0=[['MAIN',[['dashboard','dash','Dashboard'],['scans','list','Scans'],['players','search','Players']]],['RESOURCES',[['downloads','dl','Downloads'],['guide','book','Guide'],['support','chat','Support']]],['ACCOUNT',[['crew','user','Crew'],['account','user','Account']]]],TITLE={players:'Players',dashboard:'Dashboard',scans:'Scans',scan:'Scan report',session:'Scan session',downloads:'Downloads',guide:'Guide',account:'Account',members:'Members',crew:'Crew'};
-const isStaff=u=>!!u&&(u.role==='owner'||u.role==='founder'),navFor=()=>isStaff(U)?[NAV0[0],['ADMIN',[['members','shield','Members']]],NAV0[1],NAV0[2]]:NAV0;
+const NAV0=[['MAIN',[['dashboard','dash','Dashboard'],['scans','list','Scans'],['players','search','Players']]],['RESOURCES',[['downloads','dl','Downloads'],['guide','book','Guide'],['support','chat','Support']]],['ACCOUNT',[['crew','user','Crew'],['account','user','Account']]]],TITLE={players:'Players',dashboard:'Dashboard',scans:'Scans',scan:'Scan report',session:'Scan session',downloads:'Downloads',guide:'Guide',account:'Account',members:'Members',crew:'Crew',blacklist:'Blacklist'};
+const isStaff=u=>!!u&&(u.role==='owner'||u.role==='founder'),navFor=()=>isStaff(U)?[NAV0[0],['ADMIN',[['members','shield','Members'],['blacklist','ban','Blacklist']]],NAV0[1],NAV0[2]]:NAV0;
 const roleName=u=>({owner:'Owner',founder:'Founder',partner:'Partner'}[u.role]||(u.access?'User':'Customer'));
 const accText=u=>isStaff(u)?'Full access':u.exp===0?'Lifetime':u.exp>Date.now()?'Until '+new Date(u.exp).toLocaleDateString([],{dateStyle:'medium'})+' ('+Math.ceil((u.exp-Date.now())/864e5)+' days left)':'No active plan';
 const cdTxt=ms=>{if(ms<=0)return 'Expired';let s=Math.floor(ms/1000);const D=Math.floor(s/86400);s%=86400;const H=Math.floor(s/3600);s%=3600;const M=Math.floor(s/60);s%=60;const p=n=>String(n).padStart(2,'0');return (D?D+'d ':'')+p(H)+'h '+p(M)+'m '+p(s)+'s'};
@@ -295,7 +301,7 @@ function shell(act,content){const on=k=>act===k||(act==='scan'&&k==='scans')||(a
 async function route(){clearInterval(timer);const[h,a]=(location.hash.slice(1)||'dashboard').split('-');
  if(!U||h==='login'&&!U){root.replaceChildren(login());return}
  D=await api('scans');if(D&&D.error)toast(D.error);if(!D||!D.scans)D={scans:[],pins:[]};
- const V={dashboard,scans,scan,session,downloads,guide,account,players,crew};if(isStaff(U))V.members=members;root.replaceChildren(shell(V[h]?h:'dashboard',(V[h]||dashboard)(a)));scrollTo(0,0);fx()}
+ const V={dashboard,scans,scan,session,downloads,guide,account,players,crew};if(isStaff(U)){V.members=members;V.blacklist=blacklist}root.replaceChildren(shell(V[h]?h:'dashboard',(V[h]||dashboard)(a)));scrollTo(0,0);fx()}
 addEventListener('hashchange',route);
 /* ---------- login ---------- */
 function login(){const err=$('div',{class:'err',role:'alert'}),em=$('input',{id:'em',type:'email',placeholder:'you@example.com',autocomplete:'email'}),pw=$('input',{id:'pw',type:'password',placeholder:'8+ characters',autocomplete:'current-password'});
@@ -421,6 +427,18 @@ function members(){let role='user',dur='1m',pack=false,list=[];
   $('p',{class:'mu',style:'font-size:13px;margin:0 0 14px'},'Pick a preset or type any number of hours, days, weeks, months or years. The time left counts down live. Every plan covers all games: FiveM, RedM, CS:GO, Roblox and more. Founder has the same rights as the owner and never expires. The owner can remove a founder, but a founder cannot remove the owner.'),
   $('button',{class:'btn',onclick:give},ic('check'),'Give access'),msg),
   $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Members'),U.role==='owner'?$('div',{class:'tbar'},$('a',{class:'btn alt sm',href:'/api/admin/backup',download:'rzcore-backup.json'},ic('dl'),'Backup'),$('button',{class:'btn alt sm',onclick:()=>restore.click()},ic('plus'),'Restore'),restore):''),body))}
+function blacklist(){const id=$('input',{placeholder:'Discord ID, e.g. 123456789012345678',inputmode:'numeric',maxlength:'22'}),rsn=$('input',{placeholder:'Reason (optional)',maxlength:'200'}),msg=$('div',{style:'font-size:13px;min-height:18px;margin-top:12px'}),body=$('div'),lbody=$('div');
+ const load=async()=>{const r=await api('admin/blacklist'),L=(r&&r.blacklist)||[],LG=(r&&r.logs)||[];
+  body.replaceChildren(L.length?$('div',{class:'tw'},$('table',{},$('thead',{},$('tr',{},...['Player','Reason','Added by','Date',''].map(h=>$('th',{},h)))),$('tbody',{},...L.map(b=>$('tr',{},$('td',{},$('div',{style:'display:flex;gap:10px;align-items:center'},avTile(b.name||'#',b.avatar,36),$('div',{},$('b',{},b.name||'Unknown'),$('div',{class:'mu mono',style:'font-size:11.5px'},b.id)))),$('td',{},b.reason||'-'),$('td',{class:'mu'},b.by||'-'),$('td',{class:'mu'},new Date(b.at).toLocaleString()),$('td',{style:'text-align:right'},$('button',{class:'btn alt sm',onclick:()=>del(b)},ic('trash'),'Remove'))))))):$('div',{class:'empty'},'No ID blacklisted yet.'));
+  lbody.replaceChildren(LG.length?$('div',{class:'tw'},$('table',{},$('thead',{},$('tr',{},...['Event','Details','Date'].map(h=>$('th',{},h)))),$('tbody',{},...LG.map(g=>$('tr',{},$('td',{},$('div',{style:'display:flex;gap:8px;align-items:center'},g.avatar?$('img',{src:g.avatar,alt:'',style:'width:24px;height:24px;border-radius:50%;object-fit:cover'}):'',$('span',{class:'pl nt'},g.kind||''))),$('td',{},(g.fields||[]).map(f=>f.name+': '+f.value).join(' · ')||g.text||''),$('td',{class:'mu'},new Date(g.at).toLocaleString())))))):$('div',{class:'empty'},'No logs yet.'))};
+ const add=async()=>{msg.textContent='';const r=await api('admin/blacklist',{id:id.value.trim(),reason:rsn.value.trim(),action:'add'});if(r&&r.ok){toast('ID blacklisted');id.value='';rsn.value='';load()}else{msg.style.color='#ff6b73';msg.textContent=(r&&r.error)||'Something went wrong'}};
+ const del=async b=>{if(!confirm('Remove '+b.id+' from the blacklist?'))return;const r=await api('admin/blacklist',{id:b.id,action:'remove'});if(r&&r.ok){toast('Removed');load()}else toast((r&&r.error)||'Could not remove')};
+ id.addEventListener('keydown',e=>e.key==='Enter'&&add());load();
+ return $('div',{style:'display:grid;gap:16px'},
+  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Blacklist'),$('span',{class:'pl nt'},'Staff')),$('p',{class:'mu',style:'font-size:13.5px;margin:0 0 14px'},'Blacklist a player or a viewer by Discord ID. A blacklisted ID can no longer sign in to the site and can no longer generate a PIN or send a scan. Every action is logged, the stored logs are encrypted and the IDs are masked inside them.'),
+   $('div',{class:'row'},id,$('button',{class:'btn',style:'flex:none',onclick:()=>add()},ic('ban'),'Blacklist')),$('label',{class:'fl',style:'margin-top:12px'},$('span',{},'Reason'),rsn),msg),
+  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Blacklisted IDs')),body),
+  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Recent logs'),$('span',{class:'pl nt'},'Encrypted at rest · IDs masked')),lbody))}
 function crew(){const addId=$('input',{placeholder:'Discord ID, e.g. 123456789012345678',inputmode:'numeric',maxlength:'22'}),body=$('div',{},$('p',{class:'mu',style:'font-size:13px'},'Loading…')),msg=$('div',{style:'font-size:13px;min-height:18px;margin-top:10px'});
  const row=m=>$('div',{class:'kv'},$('div',{style:'display:flex;gap:10px;align-items:center'},avTile(m.name||'#',m.avatar,30),$('div',{},$('b',{},m.name||'Unknown'),$('div',{class:'mu mono',style:'font-size:11.5px'},m.id))),$('button',{class:'btn alt sm',onclick:()=>rm(m.id)},ic('x'),'Remove'));
  const rm=async id=>{const r=await api('crew/remove',{id});if(r&&r.ok){toast('Removed from crew');await load()}else toast((r&&r.error)||'Something went wrong')};
