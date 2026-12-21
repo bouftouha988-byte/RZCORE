@@ -52,11 +52,15 @@ const maskId=id=>{id=String(id==null?'':id);if(/^e:/.test(id))return 'e:'+id.sli
 // when that player/member never logged in on the site. Empty string = this ID has no Discord avatar.
 const ava=id=>{id=String(id||'');const u=db.users[id],pl=db.players[id],c=db.avatars[id];return (u&&u.avatar)||(pl&&pl.avatar)||(c&&c.url)||''};
 const avBusy={},AVMISS_TTL=36e5; // a failed lookup is remembered 1h so a Discord block never becomes a retry storm
-async function avFetch(id){id=String(id||'');if(!/^\d{15,22}$/.test(id))return'';const cur=ava(id);if(cur)return cur;const c=db.avatars[id];if(c&&(c.url||Date.now()-(c.at||0)<AVMISS_TTL))return c.url||'';if(!E.DISCORD_BOT_TOKEN||avBusy[id])return'';avBusy[id]=1;try{const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});const url=(d&&d.id&&d.avatar)?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'';db.avatars[id]={url,at:Date.now()};return url}catch{return''}finally{delete avBusy[id]}}
+// Discord global-ban guard: a "global rate limit" (code 0) blocks the whole application, sign-in included.
+// When it happens we stop ALL bot lookups for a while instead of retrying, so the ban can expire
+// (retrying is exactly what keeps it alive and breaks the Discord login).
+let djBan=0;const DJ_BAN_MS=9e5;const botBlocked=()=>Date.now()<djBan;
+async function avFetch(id){id=String(id||'');if(!/^\d{15,22}$/.test(id))return'';const cur=ava(id);if(cur)return cur;const c=db.avatars[id];if(c&&(c.url||Date.now()-(c.at||0)<AVMISS_TTL))return c.url||'';if(!E.DISCORD_BOT_TOKEN||avBusy[id]||botBlocked())return'';avBusy[id]=1;try{const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});const url=(d&&d.id&&d.avatar)?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'';db.avatars[id]={url,at:Date.now()};return url}catch{return''}finally{delete avBusy[id]}}
 // resolve a batch of unknown avatars before sending a list; they are cached, so it only costs once.
 // Capped + low concurrency: firing hundreds of bot calls at once gets the whole token globally
 // rate-limited by Discord, which then also breaks logins.
-async function avMany(ids){if(!E.DISCORD_BOT_TOKEN)return;const miss=[...new Set(ids.map(String))].filter(id=>/^\d{15,22}$/.test(id)&&!ava(id)&&!db.avatars[id]).slice(0,40);if(!miss.length)return;let i=0;await Promise.all(Array.from({length:Math.min(3,miss.length)},async()=>{while(i<miss.length)await avFetch(miss[i++])}));save()}
+async function avMany(ids){if(!E.DISCORD_BOT_TOKEN||botBlocked())return;const miss=[...new Set(ids.map(String))].filter(id=>/^\d{15,22}$/.test(id)&&!ava(id)&&!db.avatars[id]).slice(0,40);if(!miss.length)return;let i=0;await Promise.all(Array.from({length:Math.min(3,miss.length)},async()=>{while(i<miss.length)await avFetch(miss[i++])}));save()}
 const post=async(url,c)=>{try{await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)})}catch(e){console.error('Log webhook failed:',e.message)}};
 // one entry = a branded Discord card (IDs masked) + an encrypted row in db.logs. `who` = the player's
 // avatar URL, shown on the card so staff sees the face; falls back to the logo. Never throws, never blocks.
@@ -113,7 +117,11 @@ const DJ_GAP=250;let djReady=0;
 const djPause=async()=>{const w=djReady-Date.now();djReady=Math.max(Date.now(),djReady)+DJ_GAP;if(w>0)await new Promise(r=>setTimeout(r,w))};
 // Discord call that never crashes: custom User-Agent (Discord blocks generic ones from cloud hosts) + readable error if the answer is not JSON
 const dj=async(url,o={})=>{try{let r,tx;for(let i=0;i<3;i++){await djPause();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12e3);try{r=await fetch(url,{...o,signal:ac.signal,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}})}finally{clearTimeout(tm)}
-  tx=await r.text();if(r.status!==429)break;let j={};try{j=JSON.parse(tx)}catch{}const ra=Math.min(20,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||2));djReady=Date.now()+ra*1000;console.warn('Discord 429 ('+(j.global?'global':'route')+'), waiting '+ra+'s');if(i<2)await new Promise(x=>setTimeout(x,ra*1000))}
+  tx=await r.text();if(r.status!==429)break;let j={};try{j=JSON.parse(tx)}catch{}const ra=Math.min(20,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||2));djReady=Date.now()+ra*1000;
+  // a GLOBAL 429 (code 0) blocks the whole application, sign-in included: retrying only keeps the ban alive,
+  // so every Discord call is paused for DJ_BAN_MS and we stop trying right now instead of hammering.
+  if(j.global||j.code===0){djBan=Date.now()+DJ_BAN_MS;console.warn('Discord GLOBAL rate limit: pausing all API calls '+Math.round(DJ_BAN_MS/6e4)+'min (sign-in included)');break}
+  console.warn('Discord 429 (route), waiting '+ra+'s');if(i<2)await new Promise(x=>setTimeout(x,ra*1000))}
  try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx&&tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+(e.name==='AbortError'?'timed out after 12s':e.message)}}};
 // readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
 const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
@@ -147,7 +155,7 @@ const srv=http.createServer(async(req,res)=>{
   const fl=W(p==='/dashboard.html'?'dashboard.html':'index.html');
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(fl))}
  if(p==='/blocked.html'||p==='/maintenance.html'){const f=path.join(__dirname,'..','WEBSITE',p.slice(1));if(!fs.existsSync(f)){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(f))}
- if(p==='/auth/discord'){if(!CID)return send(res,500,{error:'DISCORD_CLIENT_ID not set'});
+ if(p==='/auth/discord'){if(!CID||!CSEC)return htmlErr(res,500,'Discord sign-in is not configured on the server. Missing: '+(!CID?'DISCORD_CLIENT_ID ':'')+(!CSEC?'DISCORD_CLIENT_SECRET':'')+'. Add it in your host settings (Render > Environment) and redeploy.');
   const st=crypto.randomBytes(12).toString('hex');setc(res,'st',mk({st}),600);
   return redir(res,`https://discord.com/oauth2/authorize?client_id=${CID}&response_type=code&scope=identify&redirect_uri=${encodeURIComponent(BASE+'/auth/discord/callback')}&state=${st}`)}
  if(p==='/auth/discord/callback'){const c=rd(cookies(req).st);
