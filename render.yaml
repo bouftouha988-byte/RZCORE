@@ -21,6 +21,15 @@ services:
       # (server-side Discord lookup). Without it, avatars only come from real Discord logins.
       - key: DISCORD_BOT_TOKEN
         sync: false
+      # Render (free) has its outgoing IP blocked by Discord, which breaks the Discord login (the OAuth
+      # token exchange leaves from that IP). Point this at a small relay (e.g. a Cloudflare Worker) so every
+      # server->Discord call leaves from the relay's clean IP. Leave empty to talk to Discord directly.
+      - key: DISCORD_API_BASE
+        sync: false
+      # Player avatars/names via the bot token are OFF by default: they are the only thing that makes the
+      # server hammer Discord. Set to 1 to turn them back on (do it once your host is not blocked).
+      - key: AVATARS_BOT
+        sync: false
       - key: BASE_URL
         sync: false
       # Logs: one Discord webhook URL per channel (Discord server > Channel settings > Integrations > Webhooks).
