@@ -125,6 +125,8 @@ const dj=async(url,o={})=>{try{let r,tx;for(let i=0;i<3;i++){await djPause();con
  try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx&&tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+(e.name==='AbortError'?'timed out after 12s':e.message)}}};
 // readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
 const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
+// Discord "code 0 / global" = the whole application (or the host IP) is blocked, not a config mistake
+const globalBlock=o=>!!o&&(o.code===0||o.global===true);
 // name + avatar for a Discord ID: from a known account, or from Discord if DISCORD_BOT_TOKEN is set (optional)
 async function lookup(id){const u=db.users[id];if(u&&!u.pending)return{name:u.name,avatar:u.avatar||''};if(!E.DISCORD_BOT_TOKEN)return{};const d=await dj('https://discord.com/api/v10/users/'+id,{headers:{Authorization:'Bot '+E.DISCORD_BOT_TOKEN}});if(!d||!d.id)return{};return{name:d.global_name||d.username,avatar:d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:''}}
 const pinfo=id=>{const pl=db.players[id]||{},u=db.users[id]||{};return{id,name:pl.name||u.name||'',avatar:ava(id),score:pl.score==null?100:pl.score,marks:pl.marks||0,scans:db.scans.filter(x=>x.discord===id).length,last:pl.last||0,signed:!!(u.id&&!u.pending&&u.via==='discord')}};
@@ -162,7 +164,7 @@ const srv=http.createServer(async(req,res)=>{
   if(!c||c.st!==u.searchParams.get('state')||!u.searchParams.get('code'))return htmlErr(res,400,'Invalid state. Please start the sign-in again from this same browser.')
   if(!CSEC)return htmlErr(res,500,'DISCORD_CLIENT_SECRET is not set on the server.')
   const t=await dj('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CID,client_secret:CSEC,grant_type:'authorization_code',code:u.searchParams.get('code'),redirect_uri:BASE+'/auth/discord/callback'})});
-  if(!t.access_token){console.error('Discord token error:',t);return htmlErr(res,400,'Discord login failed: '+djErr(t)+' (check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)')}
+  if(!t.access_token){console.error('Discord token error:',t);return htmlErr(res,400,globalBlock(t)?'Discord is temporarily blocking this server (too many API requests reached Discord from this host). Your config is fine — the block lifts on Discord\'s side after a while, so try again in a few minutes. If it keeps blocking, this host/provider IP is flagged: run the server locally or move to another host.':('Discord login failed: '+djErr(t)+' (check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)'))}
   const d=await dj('https://discord.com/api/users/@me',{headers:{Authorization:'Bearer '+t.access_token}});
   if(!d.id)return htmlErr(res,400,'Discord login failed: '+djErr(d));
   const nm=d.global_name||d.username;
