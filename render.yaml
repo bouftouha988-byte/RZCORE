@@ -35,6 +35,10 @@ services:
         sync: false
       - key: WEBHOOK_ADMIN_ADD
         sync: false
+      - key: WEBHOOK_CUSTOMER
+        sync: false
+      - key: WEBHOOK_PARTNER
+        sync: false
       - key: WEBHOOK_BLACKLIST
         sync: false
       - key: WEBHOOK_ALL

@@ -7,9 +7,9 @@ OWNER=E.OWNER_ID||'1385410100381876317',WEAKSEC=!(E.SESSION_SECRET&&E.SESSION_SE
 CID=E.DISCORD_CLIENT_ID,CSEC=E.DISCORD_CLIENT_SECRET,DBF=path.join(E.DATA_DIR||__dirname,'db.json'),
 REQUIRE_PLAN=E.REQUIRE_PLAN!=='0',FOUNDER_CAN_REMOVE_OWNER=E.FOUNDER_CAN_REMOVE_OWNER==='1';
 const DUR={'1m':30,'2m':60,'1y':365,lifetime:0};
-let db={users:{},pins:{},scans:[],players:{},trials:{ids:{},ips:{}},blacklist:{},ipLog:{},logs:[],avatars:{}};
+let db={users:{},pins:{},scans:[],players:{},trials:{ids:{},ips:{}},blacklist:{},ipLog:{},logs:[],avatars:{},maint:{on:false,at:0}};
 try{db={...db,...JSON.parse(fs.readFileSync(DBF,'utf8'))}}catch{}
-const fix=()=>{db.users=db.users||{};db.pins=db.pins||{};db.scans=Array.isArray(db.scans)?db.scans:[];db.players=db.players||{};db.trials=db.trials||{};db.trials.ids=db.trials.ids||{};db.trials.ips=db.trials.ips||{};db.blacklist=db.blacklist||{};db.ipLog=db.ipLog||{};db.logs=Array.isArray(db.logs)?db.logs:[];db.avatars=db.avatars||{}};fix();
+const fix=()=>{db.users=db.users||{};db.pins=db.pins||{};db.scans=Array.isArray(db.scans)?db.scans:[];db.players=db.players||{};db.trials=db.trials||{};db.trials.ids=db.trials.ids||{};db.trials.ips=db.trials.ips||{};db.blacklist=db.blacklist||{};db.ipLog=db.ipLog||{};db.logs=Array.isArray(db.logs)?db.logs:[];db.avatars=db.avatars||{};db.maint=db.maint||{on:false,at:0}};fix();
 // ---- Storage ----
 // Hosts like Render (free) wipe the disk at every restart, so db.json alone LOSES your members/roles.
 // Fix: free Upstash Redis (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN). Every important change is written there BEFORE the answer is sent.
@@ -19,14 +19,14 @@ const upc=async a=>{const r=await fetch(UP,{method:'POST',headers:{Authorization
 let upReady=false,dScans=true,upT=null;
 async function loadUp(){
  const c=await upc(['GET','rzcore_core']);let found=false;
- if(c.result){const j=JSON.parse(c.result);db.users=j.users||{};db.pins=j.pins||{};db.players=j.players||{};db.trials=j.trials||{};db.blacklist=j.blacklist||{};db.ipLog=j.ipLog||{};db.logs=Array.isArray(j.logs)?j.logs:[];db.avatars=j.avatars||{};found=true;const s=await upc(['GET','rzcore_scans']);if(s.result)db.scans=JSON.parse(s.result);dScans=false}
+ if(c.result){const j=JSON.parse(c.result);db.users=j.users||{};db.pins=j.pins||{};db.players=j.players||{};db.trials=j.trials||{};db.blacklist=j.blacklist||{};db.ipLog=j.ipLog||{};db.logs=Array.isArray(j.logs)?j.logs:[];db.avatars=j.avatars||{};db.maint=j.maint||db.maint||{on:false,at:0};found=true;const s=await upc(['GET','rzcore_scans']);if(s.result)db.scans=JSON.parse(s.result);dScans=false}
  else{const o=await upc(['GET','rzcore_db']);if(o.result){db={...db,...JSON.parse(o.result)};found=true}}
  fix();upReady=true;if(!found){dScans=true;await flush()}
 }
 const prune=()=>{const n=Date.now();if(db.scans.length>300)db.scans=db.scans.slice(-300);const ref=new Set(db.scans.map(x=>String(x.pin)));for(const k in db.pins){const q=db.pins[k];if(q.used?!ref.has(k):q.exp<n-864e5)delete db.pins[k]}for(const k in db.ipLog)if(((db.ipLog[k]||{}).at||0)<n-2592e6)delete db.ipLog[k];for(const k in db.avatars)if(((db.avatars[k]||{}).at||0)<n-2592e6)delete db.avatars[k]};
 const toFile=()=>{try{const t=DBF+'.tmp';fs.writeFileSync(t,JSON.stringify(db));fs.renameSync(t,DBF)}catch(e){console.error('db.json write failed:',e.message)}};
 async function flush(){if(STORE!=='upstash')return;if(!upReady)await loadUp();const sc=dScans;dScans=false;
- try{await upc(['SET','rzcore_core',JSON.stringify({users:db.users,pins:db.pins,players:db.players,trials:db.trials,blacklist:db.blacklist,ipLog:db.ipLog,logs:db.logs,avatars:db.avatars})]);if(sc)await upc(['SET','rzcore_scans',JSON.stringify(db.scans)])}catch(e){dScans=dScans||sc;throw e}}
+ try{await upc(['SET','rzcore_core',JSON.stringify({users:db.users,pins:db.pins,players:db.players,trials:db.trials,blacklist:db.blacklist,ipLog:db.ipLog,logs:db.logs,avatars:db.avatars,maint:db.maint})]);if(sc)await upc(['SET','rzcore_scans',JSON.stringify(db.scans)])}catch(e){dScans=dScans||sc;throw e}}
 const save=sc=>{if(sc)dScans=true;prune();toFile();if(STORE==='upstash'&&!upT)upT=setTimeout(()=>{upT=null;flush().catch(e=>console.error('Upstash save failed:',e.message))},400)};
 const saveNow=async sc=>{if(sc)dScans=true;prune();toFile();if(upT){clearTimeout(upT);upT=null}await flush()};
 // writes to storage, and tells the dashboard honestly if it failed (no more fake "saved")
@@ -35,10 +35,10 @@ const commit=async(res,sc)=>{try{await saveNow(sc);return true}catch(e){console.
 // Each event goes to its own Discord channel webhook. The webhook URLs are SECRETS kept only in the
 // host env (never in the page, never in the repo). A copy of every entry is also kept in the DB, but
 // AES-256-GCM ENCRYPTED, so anyone who steals db.json / the database reads nothing.
-const HOOKS={site_on:E.WEBHOOK_LOGIN||E.WEBHOOK_SITE_ON,site_off:E.WEBHOOK_SITE_OFF,multi_acc:E.WEBHOOK_MULTI_ACC,admin_add:E.WEBHOOK_ADMIN_ADD,blacklist:E.WEBHOOK_BLACKLIST,all:E.WEBHOOK_ALL};
-const LOGT={site_on:'login',site_off:'site-off',multi_acc:'multi-acc',admin_add:'admin-add',blacklist:'blacklist',all:'all-logs'};
+const HOOKS={site_on:E.WEBHOOK_LOGIN||E.WEBHOOK_SITE_ON,site_off:E.WEBHOOK_SITE_OFF,multi_acc:E.WEBHOOK_MULTI_ACC,admin_add:E.WEBHOOK_ADMIN_ADD,customer:E.WEBHOOK_CUSTOMER,partner:E.WEBHOOK_PARTNER,blacklist:E.WEBHOOK_BLACKLIST,all:E.WEBHOOK_ALL};
+const LOGT={site_on:'login',site_off:'site-off',multi_acc:'multi-acc',admin_add:'admin-add',customer:'customer',partner:'partner',blacklist:'blacklist',all:'all-logs'};
 // per-event look for the Discord card: emoji, human label and accent colour. One place to keep every embed consistent.
-const LOGM={site_on:{e:'🟢',t:'Signed in',c:3066993},site_off:{e:'🔴',t:'Signed out',c:15158332},multi_acc:{e:'🟠',t:'Multi-account alert',c:15844367},admin_add:{e:'🔵',t:'Staff action',c:3447003},blacklist:{e:'⛔',t:'Blacklist',c:10038562},all:{e:'📋',t:'Journal',c:9807270}};
+const LOGM={site_on:{e:'🟢',t:'Signed in',c:3066993},site_off:{e:'🔴',t:'Signed out',c:15158332},multi_acc:{e:'🟠',t:'Multi-account alert',c:15844367},admin_add:{e:'🔵',t:'Staff action',c:3447003},customer:{e:'💳',t:'New customer',c:5763719},partner:{e:'🤝',t:'New partner',c:10181046},blacklist:{e:'⛔',t:'Blacklist',c:10038562},all:{e:'📋',t:'Journal',c:9807270}};
 const LOGO=(BASE||'').replace(/\/+$/,'')+'/logo.png';
 const MAXLOG=200;
 // key = LOG_KEY if set, otherwise derived from SESSION_SECRET: keep SESSION_SECRET stable, else old logs can no longer be decrypted
@@ -102,6 +102,8 @@ const canRemove=(a,t)=>isStaff(a)&&a.id!==t.id&&(t.role==='owner'?(a.role==='fou
 const pub=(u,a)=>({id:u.id,name:u.name,avatar:ava(u.id),role:u.role,exp:u.plan?u.plan.exp:null,pack:!!(u.plan&&u.plan.pack),trial:!!(u.plan&&u.plan.trial),active:hasAccess(u),pending:!!u.pending,removable:a?canRemove(a,u):false});
 const score=id=>(id&&db.players[id])?db.players[id].score:100;
 const redir=(res,l)=>{const h={Location:l};if(res.getHeader('Set-Cookie'))h['Set-Cookie']=res.getHeader('Set-Cookie');res.writeHead(302,h);res.end()};
+// small readable page instead of raw text when the Discord sign-in cannot complete, so the browser never looks "stuck"
+const htmlErr=(res,c,t)=>{t=String(t).replace(/[&<>]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[x]));res.writeHead(c,{'Content-Type':'text/html; charset=utf-8'});return res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RzCore · Sign-in</title><body style="margin:0;background:#0a0607;color:#f4eced;font:15px/1.6 system-ui;display:grid;place-items:center;height:100vh;padding:20px;box-sizing:border-box"><div style="max-width:480px;padding:28px;border:1px solid #3a1418;border-radius:16px;background:#130a0c;text-align:center"><h2 style="margin:0 0 10px">Sign-in failed</h2><p style="color:#9a898c;margin:0 0 20px;word-break:break-word">'+t+'</p><a href="/dashboard.html" style="display:inline-block;padding:10px 18px;border-radius:10px;background:#e5222f;color:#fff;text-decoration:none;font-weight:600">Try again</a></div></body>')};
 
 const pinFails={};
 // Global pacer: Discord applies a GLOBAL rate limit per token. Firing many calls at once (avatar
@@ -110,8 +112,8 @@ const pinFails={};
 const DJ_GAP=250;let djReady=0;
 const djPause=async()=>{const w=djReady-Date.now();djReady=Math.max(Date.now(),djReady)+DJ_GAP;if(w>0)await new Promise(r=>setTimeout(r,w))};
 // Discord call that never crashes: custom User-Agent (Discord blocks generic ones from cloud hosts) + readable error if the answer is not JSON
-const dj=async(url,o={})=>{try{let r;for(let i=0;i<2;i++){await djPause();r=await fetch(url,{...o,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}});if(r.status!==429)break;const j=await r.json().catch(()=>({})),ra=Math.min(30,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||3));djReady=Date.now()+ra*1000;console.warn('Discord 429, waiting '+ra+'s'+(j.global?' (global)':''));if(i===0)await new Promise(x=>setTimeout(x,ra*1000))}
- const tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+e.message}}};
+const dj=async(url,o={})=>{try{let r;for(let i=0;i<2;i++){await djPause();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12e3);try{r=await fetch(url,{...o,signal:ac.signal,headers:{'User-Agent':'DiscordBot (https://rzcore.app, 1.0)',...(o.headers||{})}})}finally{clearTimeout(tm)}if(r.status!==429)break;const j=await r.json().catch(()=>({})),ra=Math.min(30,Math.max(1,Number(j.retry_after)||Number(r.headers.get('retry-after'))||3));djReady=Date.now()+ra*1000;console.warn('Discord 429, waiting '+ra+'s'+(j.global?' (global)':''));if(i===0)await new Promise(x=>setTimeout(x,ra*1000))}
+ const tx=await r.text();try{return JSON.parse(tx)}catch{return{error:'Discord answered HTTP '+r.status+(tx.trim()?': '+tx.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160):' with an empty body')}}}catch(e){return{error:'Cannot reach Discord: '+(e.name==='AbortError'?'timed out after 12s':e.message)}}};
 // readable text for ANY Discord error body: {error}, {message}, or field validation like {"client_id":["... is not snowflake."]}
 const djErr=o=>!o?'unknown':(o.error_description||o.error||o.message||(Object.keys(o).length?Object.entries(o).map(([k,v])=>k+': '+(Array.isArray(v)?v.join('; '):typeof v==='object'?JSON.stringify(v):v)).join(' | '):'unknown'));
 // name + avatar for a Discord ID: from a known account, or from Discord if DISCORD_BOT_TOKEN is set (optional)
@@ -136,23 +138,26 @@ const srv=http.createServer(async(req,res)=>{
  secHeaders(res,p.startsWith('/api/'));
  const me=(()=>{const s=rd(cookies(req).s);return s&&s.exp>Date.now()&&UID(s.id)})();
  try{
- // Blacklisted accounts never reach the site: black screen instead of the normal pages
- if(me&&isBlack(me.id)&&(p==='/'||p==='/app'||p==='/index.html'||p==='/dashboard.html')){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','blocked.html')))}
- if(p==='/'||p==='/app'||p==='/index.html'){const fl=path.join(__dirname,'..','WEBSITE','index.html');res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(fl))}
- if(p==='/dashboard.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','dashboard.html')))}
- if(p==='/blocked.html'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,'..','WEBSITE','blocked.html')))}
+ // Website pages: blacklisted accounts get a black screen, visitors get the maintenance screen when it is on. Staff always get the real site.
+ if(p==='/'||p==='/app'||p==='/index.html'||p==='/dashboard.html'){
+  const W=f=>path.join(__dirname,'..','WEBSITE',f);
+  if(me&&isBlack(me.id)){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(W('blocked.html')))}
+  if(db.maint&&db.maint.on&&!isStaff(me)){res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Retry-After':'3600'});return res.end(fs.readFileSync(W('maintenance.html')))}
+  const fl=W(p==='/dashboard.html'?'dashboard.html':'index.html');
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(fl))}
+ if(p==='/blocked.html'||p==='/maintenance.html'){const f=path.join(__dirname,'..','WEBSITE',p.slice(1));if(!fs.existsSync(f)){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(f))}
  if(p==='/auth/discord'){if(!CID)return send(res,500,{error:'DISCORD_CLIENT_ID not set'});
   const st=crypto.randomBytes(12).toString('hex');setc(res,'st',mk({st}),600);
   return redir(res,`https://discord.com/oauth2/authorize?client_id=${CID}&response_type=code&scope=identify&redirect_uri=${encodeURIComponent(BASE+'/auth/discord/callback')}&state=${st}`)}
  if(p==='/auth/discord/callback'){const c=rd(cookies(req).st);
-  if(!c||c.st!==u.searchParams.get('state')||!u.searchParams.get('code')){res.writeHead(400);return res.end('Invalid state')}
-  if(!CSEC){res.writeHead(500);return res.end('DISCORD_CLIENT_SECRET not set')}
+  if(!c||c.st!==u.searchParams.get('state')||!u.searchParams.get('code'))return htmlErr(res,400,'Invalid state. Please start the sign-in again from this same browser.')
+  if(!CSEC)return htmlErr(res,500,'DISCORD_CLIENT_SECRET is not set on the server.')
   const t=await dj('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:CID,client_secret:CSEC,grant_type:'authorization_code',code:u.searchParams.get('code'),redirect_uri:BASE+'/auth/discord/callback'})});
-  if(!t.access_token){console.error('Discord token error:',t);res.writeHead(400);return res.end('Discord login failed: '+djErr(t)+' (check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)')}
+  if(!t.access_token){console.error('Discord token error:',t);return htmlErr(res,400,'Discord login failed: '+djErr(t)+' (check DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET and that redirect URI '+BASE+'/auth/discord/callback is added in the Discord portal)')}
   const d=await dj('https://discord.com/api/users/@me',{headers:{Authorization:'Bearer '+t.access_token}});
-  if(!d.id){res.writeHead(400);return res.end('Discord login failed: '+djErr(d))}
+  if(!d.id)return htmlErr(res,400,'Discord login failed: '+djErr(d));
   const nm=d.global_name||d.username;
-  if(isBlack(d.id)){log('blacklist','Blacklisted Discord ID tried to sign in',[['Discord ID',maskId(d.id)],['Name',nm]],d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'');res.writeHead(403);return res.end('This Discord ID is blacklisted on RzCore.')}
+  if(isBlack(d.id)){log('blacklist','Blacklisted Discord ID tried to sign in',[['Discord ID',maskId(d.id)],['Name',nm]],d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'');return htmlErr(res,403,'This Discord ID is blacklisted on RzCore.')}
   const others=trackIp(ip,d.id);if(others.length)log('multi_acc','Several accounts signed in from the same network',[['Discord ID',maskId(d.id)],['Name',nm],['Other accounts',others.slice(0,5).map(maskId).join(', ')]],d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'');
   const old=db.users[d.id]||{};db.users[d.id]={...old,id:d.id,name:nm,avatar:d.avatar?`https://cdn.discordapp.com/avatars/${d.id}/${d.avatar}.png`:'',role:(d.id===OWNER&&!old.demoted)?'owner':(old.role||'user'),via:'discord'};
   delete db.users[d.id].pending;try{await saveNow()}catch(e){console.error('SAVE FAILED:',e.message)}
@@ -165,7 +170,9 @@ const srv=http.createServer(async(req,res)=>{
  if(['/logo.png','/lt.png','/lp.png','/rzlogo.js'].includes(p)){const f=path.join(__dirname,'public',p);if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':p.endsWith('.png')?'image/png':p.endsWith('.js')?'application/javascript':'application/octet-stream'});return fs.createReadStream(f).pipe(res)}res.writeHead(404);return res.end('Not found')}
  if(!p.startsWith('/api/')){res.writeHead(404);return res.end('Not found')}
  if(limited(ip))return send(res,429,{error:'Too many requests'});
- if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id),crewOf:me.crewOf||null,crewCount:(me.crew||[]).length,pack:!!(me.plan&&me.plan.pack),onTrial:!!(me.plan&&me.plan.trial),trialEligible:trialEligible(me)}:null,pub:pubUrl(),storage:STORE,support:SUPPORT});
+ if(p==='/api/me')return send(res,200,{user:me?{id:me.id,name:me.name,avatar:me.avatar,role:me.role,exp:me.plan?me.plan.exp:null,access:hasAccess(me),score:score(me.id),crewOf:me.crewOf||null,crewCount:(me.crew||[]).length,pack:!!(me.plan&&me.plan.pack),onTrial:!!(me.plan&&me.plan.trial),trialEligible:trialEligible(me)}:null,pub:pubUrl(),storage:STORE,support:SUPPORT,maint:{on:!!(db.maint&&db.maint.on),at:(db.maint&&db.maint.at)||0}});
+ // public: the maintenance screen reads the return time here (no login needed)
+ if(p==='/api/maintenance')return send(res,200,{on:!!(db.maint&&db.maint.on),at:(db.maint&&db.maint.at)||0});
  if(p==='/api/pin-info'){const pn=PIN(u.searchParams.get('pin'));if(!pn||pn.used||pn.exp<Date.now())return send(res,404,{error:'expired'});const usr=db.users[pn.by]||{};await avMany([pn.by]);return send(res,200,{pin:u.searchParams.get('pin'),name:pn.name||usr.name||'',game:pn.game||'FiveM',avatar:ava(pn.by),banner:usr.banner||''})}
  if(p==='/api/scans'){if(!me)return send(res,401,{});
   return send(res,200,{scans:db.scans.filter(s=>isStaff(me)||s.by===me.id).slice(-100).reverse().map(s=>({...s,name:(PIN(s.pin)||{}).name||'',score:score(s.discord)})),pins:Object.entries(db.pins).filter(([,v])=>!v.used&&v.exp>Date.now()&&(isStaff(me)||v.by===me.id)).map(([k,v])=>({pin:k,game:v.game,name:v.name||'',exp:v.exp}))})}
@@ -240,7 +247,7 @@ const srv=http.createServer(async(req,res)=>{
   const now=Date.now();t.role=role;delete t.demoted;
   if(role==='founder')t.plan=null;
   else{const base=(t.plan&&t.plan.exp>now)?t.plan.exp:now,pack=b.pack===true||(b.pack==null&&!!(t.plan&&t.plan.pack));t.plan={exp:dur==='lifetime'?0:base+ms,by:me.id,at:now};if(pack)t.plan.pack=true}
-  if(!await commit(res))return;log('admin_add','Access granted by staff',[['By',maskId(me.id)],['Member',maskId(id)],['Name',t.name||''],['Role',role],['Duration',role==='founder'?'permanent':dur]],ava(id));return send(res,200,{ok:true,member:pub(t,me)})}
+  if(!await commit(res))return;const lk=role==='partner'?'partner':(role==='founder'?'admin_add':'customer');log(lk,role==='partner'?'Partner added by staff':(role==='founder'?'Staff access granted':'Customer added by staff'),[['By',maskId(me.id)],['Member',maskId(id)],['Name',t.name||''],['Role',role],['Duration',role==='founder'?'permanent':dur]],ava(id));return send(res,200,{ok:true,member:pub(t,me)})}
  if(p==='/api/admin/remove'){if(!isStaff(me))return send(res,403,{error:'Not allowed'});
   const b=await body(req),t=UID(b.id);
   if(!t)return send(res,404,{error:'Member not found'});
@@ -256,6 +263,13 @@ const srv=http.createServer(async(req,res)=>{
   blackAdd(id,me.id,b.reason);await avFetch(id);if(!await commit(res))return;
   log('blacklist','ID blacklisted from the site by staff',[['By',maskId(me.id)],['Discord ID',maskId(id)],['Name',nm],['Reason',String(b.reason||'').slice(0,200)||'-']],ava(id));
   return send(res,200,{ok:true})}
+ if(p==='/api/admin/maintenance'){if(!isStaff(me))return send(res,403,{error:'Not allowed'});
+  const b=await body(req),on=b.on===true||b.on==='true';let at=Number(b.at)||0;
+  if(typeof b.at==='string'&&!/^\d+$/.test(b.at)){const d=Date.parse(b.at);if(d)at=d}
+  if(at&&at<Date.now())at=0;
+  db.maint={on,at};if(!await commit(res))return;
+  log('admin_add',on?'Maintenance mode enabled':'Maintenance mode disabled',[['By',maskId(me.id)],['State',on?'ON':'OFF'],['Return',at?new Date(at).toISOString():'-']],ava(me.id));
+  return send(res,200,{ok:true,on,at})}
  if(p==='/api/crew'){if(!me)return send(res,401,{error:'Sign in first'});
   if(me.crewOf){const boss=db.users[me.crewOf]||null;if(boss)await avMany([boss.id]);return send(res,200,{isCrew:true,boss:boss?{id:boss.id,name:boss.name,avatar:ava(boss.id),active:hasPaidPlan(boss)}:null})}
   await avMany(me.crew||[]);

@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RzCore · Maintenance</title><link rel="icon" href="logo.png">
+<style>
+:root{--red:#e5222f;--red2:#ff4653;--tx:#f4eced;--mu:#9a898c}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#000;color:var(--tx);font:15px/1.6 "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:24px;
+ background:radial-gradient(ellipse 60% 50% at 50% 40%,#160a2a,transparent 70%),#000}
+.card{position:relative;width:100%;max-width:540px;text-align:center;padding:46px 34px 40px;border:1px solid #2a1440;border-radius:20px;
+ background:linear-gradient(160deg,#0a050f,#050203);box-shadow:0 30px 80px #6b21a833;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#ff46580c 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,#ff46580c 1px,transparent 1px) 0 0/40px 100%}
+.badge{display:inline-flex;gap:9px;align-items:center;padding:7px 15px;border:1px solid #4a2a6a;border-radius:999px;background:#120a1c;color:#c9b3e6;font:12px Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.badge i{width:8px;height:8px;border-radius:50%;background:#a970ff;box-shadow:0 0 12px #a970ff;animation:bl 1.4s infinite}
+@keyframes bl{50%{opacity:.25}}
+.logo{margin:0 auto 14px;width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 0 18px #a970ff66)}
+h1{margin:14px 0 8px;font-size:29px;font-weight:700;letter-spacing:-.01em}
+h1 span{color:#b487ff}
+p{margin:0 auto;max-width:420px;color:var(--mu)}
+.timer{margin-top:26px;padding:18px;border:1px solid #241238;border-radius:14px;background:#0a0510}
+.timer .lbl{font:11px Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8a76ab}
+.timer .big{font:700 40px/1.1 Consolas,monospace;letter-spacing:.04em;margin-top:8px;color:#fff}
+.timer .ret{margin-top:8px;font-size:13px;color:#c9b3e6}
+.foot{margin-top:24px;font:12px Consolas,monospace;color:#6b5c5f;letter-spacing:.05em}
+a{color:#b487ff}
+</style></head><body>
+<main class="card">
+ <img class="logo" src="logo.png" alt="RzCore" onerror="this.style.display='none'">
+ <div class="badge"><i></i>Maintenance</div>
+ <h1>Server under <span>repair</span></h1>
+ <p>The RzCore server is being repaired right now. The site will be back automatically — thanks for your patience.</p>
+ <div class="timer">
+  <div class="lbl">Back in</div>
+  <div class="big" id="cd">--:--:--</div>
+  <div class="ret" id="ret">&nbsp;</div>
+ </div>
+ <div class="foot">RzCore · We are on it</div>
+</main>
+<script>
+(async()=>{
+ const cd=document.getElementById('cd'),ret=document.getElementById('ret');
+ let at=0;try{const r=await fetch('/api/maintenance',{cache:'no-store'}),j=await r.json();at=j&&j.at||0}catch{}
+ if(!at){cd.textContent='soon';ret.textContent='We are bringing the site back as fast as we can.';return}
+ const t=new Date(at);
+ ret.textContent='Return at '+t.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' ('+t.toLocaleDateString()+')';
+ const pad=n=>String(n).padStart(2,'0');
+ const tick=()=>{let s=Math.max(0,Math.floor((at-Date.now())/1000));if(!s){cd.textContent='00:00:00';return}
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60);cd.textContent=pad(h)+':'+pad(m)+':'+pad(s%60);setTimeout(tick,1000)};
+ tick();
+})();
+</script>
+</body></html>
