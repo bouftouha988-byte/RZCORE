@@ -18,7 +18,7 @@ window.rzAnim=function(cv){var ctx=cv.getContext('2d'),lt=new Image(),lp=new Ima
     ctx.save();ctx.translate(ox,oy);ctx.translate(442.7,73);ctx.rotate(rot*Math.PI/180);ctx.scale(sc,sc);ctx.translate(-442.7,-73);ctx.drawImage(lp,0,0);ctx.restore()}
    if(!still)requestAnimationFrame(frame)}
   requestAnimationFrame(frame)}
- lt.onload=lp.onload=go;lt.src='/lt.png';lp.src='/lp.png'};
+ lt.onload=lp.onload=go;lt.src='lt.png';lp.src='lp.png'};
 window.rzTilt=function(el){var st=document.createElement('style');st.textContent='.t3idle{animation:idle3 8s ease-in-out infinite}@keyframes idle3{0%,100%{transform:perspective(1000px) rotateY(-10deg) rotateX(4deg)}50%{transform:perspective(1000px) rotateY(10deg) rotateX(-3deg)}}@media(prefers-reduced-motion:reduce){.t3idle{animation:none}}';document.head.appendChild(st);
  el.style.transformStyle='preserve-3d';el.classList.add('t3idle');
  el.addEventListener('pointermove',function(e){var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.classList.remove('t3idle');el.style.transform='perspective(1000px) rotateY('+x*22+'deg) rotateX('+(-y*18)+'deg)'});

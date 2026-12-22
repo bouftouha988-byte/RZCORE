@@ -17,8 +17,38 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
-      # Optional: names + avatars for Discord IDs that never signed in
+      # Needed to resolve a player's name when a Discord ID is added by staff (server-side lookup).
+      # Without it, names only come from real Discord logins.
       - key: DISCORD_BOT_TOKEN
         sync: false
+      # Render (free) has its outgoing IP blocked by Discord, which breaks the Discord login (the OAuth
+      # token exchange leaves from that IP). Point this at a small relay (e.g. a Cloudflare Worker) so every
+      # server->Discord call leaves from the relay's clean IP. Leave empty to talk to Discord directly.
+      - key: DISCORD_API_BASE
+        sync: false
       - key: BASE_URL
+        sync: false
+      # Logs: one Discord webhook URL per channel (Discord server > Channel settings > Integrations > Webhooks).
+      # Leave a value empty to disable that log type. Secrets stay in Render, never in the code.
+      - key: WEBHOOK_SITE_ON
+        sync: false
+      - key: WEBHOOK_SITE_OFF
+        sync: false
+      - key: WEBHOOK_LOGIN
+        sync: false
+      - key: WEBHOOK_MULTI_ACC
+        sync: false
+      - key: WEBHOOK_ADMIN_ADD
+        sync: false
+      - key: WEBHOOK_CUSTOMER
+        sync: false
+      - key: WEBHOOK_PARTNER
+        sync: false
+      - key: WEBHOOK_BLACKLIST
+        sync: false
+      - key: WEBHOOK_ALL
+        sync: false
+      # Optional: dedicated key to encrypt logs at rest. If unset it is derived from SESSION_SECRET.
+      # WARNING: keep it stable, otherwise older encrypted logs can no longer be decrypted.
+      - key: LOG_KEY
         sync: false
