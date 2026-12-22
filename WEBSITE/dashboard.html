@@ -193,19 +193,14 @@ tbody tr:hover{transform:none;background:rgba(255,255,255,.025)}
 .seg button{border-radius:8px}
 .seg button.on{box-shadow:0 0 0 3px rgba(245,49,59,.14);background:rgba(245,49,59,.16);color:#fff;border-color:var(--red2)}
 @media(max-width:980px){.side{position:static;border-radius:0}.page{padding:18px 16px 50px}.top{padding:14px 16px}}
-/* ===== v4: free-trial banner ===== */
+/* ===== v4: glitching logo, free-trial banner ===== */
+.logo img,.side .logo img,.auth .logo img{animation:lg 5.2s steps(1) infinite!important}
+@keyframes lg{0%,88%,100%{transform:none;filter:none;clip-path:none}89%{transform:translate(-2px,1px);filter:drop-shadow(3px 0 0 #ff2b3a) drop-shadow(-3px 0 0 #19e3ff);clip-path:inset(8% 0 58% 0)}91%{transform:translate(3px,-1px);filter:drop-shadow(-3px 0 0 #ff2b3a) drop-shadow(3px 0 0 #19e3ff);clip-path:inset(56% 0 8% 0)}93%{transform:translate(-3px,0);clip-path:inset(28% 0 44% 0)}95%{transform:translate(2px,1px);filter:drop-shadow(2px 0 0 #ff2b3a);clip-path:none}97%{transform:none;filter:none}}
+.logo b{animation:lgt 5.2s steps(1) infinite}
+@keyframes lgt{0%,88%,100%{text-shadow:none}90%{text-shadow:2px 0 #ff2b3a,-2px 0 #19e3ff}93%{text-shadow:-2px 0 #ff2b3a,2px 0 #19e3ff}96%{text-shadow:none}}
 .tb{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border:1px solid rgba(245,43,53,.4);border-radius:14px;background:linear-gradient(100deg,rgba(245,43,53,.16),rgba(245,43,53,.03))}
 .tb>div{flex:1 1 260px}.tb b{display:block}.tb span{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
-/* ===== v5: smoother feel — soft page swaps, unified easing, no tap flash ===== */
-html{scroll-behavior:smooth}
-*{-webkit-tap-highlight-color:transparent}
-::selection{background:rgba(245,49,59,.35)}
-.page{animation:pagein .45s cubic-bezier(.22,.8,.24,1) both}
-@keyframes pagein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.nav,.btn,.card,.tile,.game,.kv,.gr,td .av,.seg button,.tb{will-change:transform,opacity}
-.nav:active,.btn:active,.game:active{transform:scale(.98)}
-.opened .dlg,.ovl .dlg{animation:pagein .28s cubic-bezier(.22,.8,.24,1) both}
-@media(prefers-reduced-motion:reduce){.page{animation:none}}
+@media(prefers-reduced-motion:reduce){.logo img,.side .logo img,.logo b{animation:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
@@ -234,7 +229,6 @@ html{scroll-behavior:smooth}
 <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
 <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
-<symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
 </defs></svg>
 <div id="root"></div>
 <script>
@@ -270,11 +264,6 @@ function demo(p,b){b=b||{};const[path,qs]=p.split('?'),pin=b.pin||new URLSearchP
   if(m.role==='owner')return{error:'You cannot change this account'};if(b.role!=='founder'&&m.exp===0&&b.duration!=='lifetime')return{error:'Already lifetime. Remove the access first to change it.'};
   const now=Date.now();m.role=b.role;if(b.role==='founder')delete m.exp;else{const mm=/^(\d{1,4})([hdwmy])$/.exec(b.duration||''),ms=b.duration==='lifetime'?0:(mm?+mm[1]*({h:36e5,d:864e5,w:6048e5,m:2592e6,y:31536e6})[mm[2]]:0),base=m.exp>now?m.exp:now;m.exp=b.duration==='lifetime'?0:base+ms}save();return{ok:true}}
  if(path==='admin/remove'){const L=memD(),m=L.find(x=>x.id===b.id);if(!m)return{error:'Member not found'};if(m.role==='owner'||m.id===M.u.id)return{error:'You cannot remove this account'};M.mem=L.filter(x=>x!==m);save();return{ok:true}}
- if(path==='admin/blacklist'){M.bl=M.bl||{};M.lg=M.lg||[];if(b.action){const id=String(b.id||'').trim();if(!/^\d{15,22}$/.test(id))return{error:'Enter a valid Discord ID (17 to 19 digits)'};
-  if(b.action==='remove'){if(!M.bl[id])return{error:'This ID is not blacklisted'};delete M.bl[id];M.lg.unshift({kind:'blacklist',text:'ID removed from the blacklist by staff',at:Date.now()})}
-  else{if(M.bl[id])return{error:'This ID is already blacklisted'};M.bl[id]={at:Date.now(),by:'demo',reason:String(b.reason||'')};M.lg.unshift({kind:'blacklist',text:'ID blacklisted from the site by staff',at:Date.now()})}
-  save();return{ok:true}}
-  return{blacklist:Object.entries(M.bl).map(([id,v])=>({id,name:'',at:v.at,by:'demo',reason:v.reason||''})).sort((a,c)=>c.at-a.at),logs:M.lg.slice(0,80)}}
  if(path==='scan/mark'){const sc=M.scans.find(x=>x.pin===String(b.pin));if(!sc)return{error:'Report not found'};if(!/^\d{15,22}$/.test(b.discord||''))return{error:'Enter a valid Discord ID (17 to 19 digits)'};
   M.pl=M.pl||{};const pl=M.pl[b.discord]||(M.pl[b.discord]={score:100,marks:0});sc.discord=b.discord;
   if(b.cheater){if(sc.marked)return{error:'This report is already marked as cheater'};sc.marked=true;pl.marks++;pl.score=Math.max(0,pl.score-5)}
@@ -290,8 +279,8 @@ function demo(p,b){b=b||{};const[path,qs]=p.split('?'),pin=b.pin||new URLSearchP
  return{}}
 async function api(p,b){if(DEMO)return demo(p,b);try{const r=await fetch('/api/'+p,{credentials:'same-origin',...(b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{})}),t=await r.text();try{return JSON.parse(t)}catch{return{error:'Server error ('+r.status+'). Open the site from your RzCore server address, not from a static host.'}}}catch{return{error:'Server not reachable. Free hosts need a few seconds to wake up: wait and try again.'}}}
 /* ---------- shell ---------- */
-const NAV0=[['MAIN',[['dashboard','dash','Dashboard'],['scans','list','Scans'],['players','search','Players']]],['RESOURCES',[['downloads','dl','Downloads'],['guide','book','Guide'],['support','chat','Support']]],['ACCOUNT',[['crew','user','Crew'],['account','user','Account']]]],TITLE={players:'Players',dashboard:'Dashboard',scans:'Scans',scan:'Scan report',session:'Scan session',downloads:'Downloads',guide:'Guide',account:'Account',members:'Members',crew:'Crew',blacklist:'Blacklist',maintenance:'Maintenance'};
-const isStaff=u=>!!u&&(u.role==='owner'||u.role==='founder'),navFor=()=>isStaff(U)?[NAV0[0],['ADMIN',[['members','shield','Members'],['blacklist','ban','Blacklist'],['maintenance','monitor','Maintenance']]],NAV0[1],NAV0[2]]:NAV0;
+const NAV0=[['MAIN',[['dashboard','dash','Dashboard'],['scans','list','Scans'],['players','search','Players']]],['RESOURCES',[['downloads','dl','Downloads'],['guide','book','Guide'],['support','chat','Support']]],['ACCOUNT',[['crew','user','Crew'],['account','user','Account']]]],TITLE={players:'Players',dashboard:'Dashboard',scans:'Scans',scan:'Scan report',session:'Scan session',downloads:'Downloads',guide:'Guide',account:'Account',members:'Members',crew:'Crew'};
+const isStaff=u=>!!u&&(u.role==='owner'||u.role==='founder'),navFor=()=>isStaff(U)?[NAV0[0],['ADMIN',[['members','shield','Members']]],NAV0[1],NAV0[2]]:NAV0;
 const roleName=u=>({owner:'Owner',founder:'Founder',partner:'Partner'}[u.role]||(u.access?'User':'Customer'));
 const accText=u=>isStaff(u)?'Full access':u.exp===0?'Lifetime':u.exp>Date.now()?'Until '+new Date(u.exp).toLocaleDateString([],{dateStyle:'medium'})+' ('+Math.ceil((u.exp-Date.now())/864e5)+' days left)':'No active plan';
 const cdTxt=ms=>{if(ms<=0)return 'Expired';let s=Math.floor(ms/1000);const D=Math.floor(s/86400);s%=86400;const H=Math.floor(s/3600);s%=3600;const M=Math.floor(s/60);s%=60;const p=n=>String(n).padStart(2,'0');return (D?D+'d ':'')+p(H)+'h '+p(M)+'m '+p(s)+'s'};
@@ -309,10 +298,24 @@ function shell(act,content){const on=k=>act===k||(act==='scan'&&k==='scans')||(a
   $('div',{class:'me'},avatar(),$('div',{},$('b',{},U.name),$('small',{},roleName(U))),$('button',{class:'ib',title:'Log out','aria-label':'Log out',onclick:out},ic('out')))),
   $('main',{},$('header',{class:'top'},$('div',{class:'crumb'},'RzCore',ic('chev'),$('b',{},TITLE[act]||'Dashboard')),DEMO?$('span',{class:'demo',title:'Server not detected. Data stays in this browser.'},'Demo mode'):'',$('a',{class:'btn alt sm',href:SUPPORT,target:'_blank',rel:'noopener'},ic('chat'),'Support'),$('button',{class:'btn sm',onclick:newScan},ic('plus'),'New scan')),$('div',{class:'page'},trialBanner(),content)))}
 async function route(){clearInterval(timer);const[h,a]=(location.hash.slice(1)||'dashboard').split('-');
- if(!U){location.replace('index.html#login');return}
+ if(!U||h==='login'&&!U){root.replaceChildren(login());return}
  D=await api('scans');if(D&&D.error)toast(D.error);if(!D||!D.scans)D={scans:[],pins:[]};
- const V={dashboard,scans,scan,session,downloads,guide,account,players,crew};if(isStaff(U)){V.members=members;V.blacklist=blacklist;V.maintenance=maintenance}root.replaceChildren(shell(V[h]?h:'dashboard',(V[h]||dashboard)(a)));scrollTo(0,0);fx()}
+ const V={dashboard,scans,scan,session,downloads,guide,account,players,crew};if(isStaff(U))V.members=members;root.replaceChildren(shell(V[h]?h:'dashboard',(V[h]||dashboard)(a)));scrollTo(0,0);fx()}
 addEventListener('hashchange',route);
+/* ---------- login ---------- */
+function login(){const err=$('div',{class:'err',role:'alert'}),em=$('input',{id:'em',type:'email',placeholder:'you@example.com',autocomplete:'email'}),pw=$('input',{id:'pw',type:'password',placeholder:'8+ characters',autocomplete:'current-password'});
+ const go=p=>async()=>{err.textContent='';const r=await api(p,{email:em.value,password:pw.value});if(r.error)err.textContent=r.error;else{U=(await api('me')).user;location.hash='#dashboard';route()}};
+ pw.addEventListener('keydown',e=>e.key==='Enter'&&go('login')());
+ const F=[['shield','Secure authentication','Discord OAuth or email, with hashed passwords.'],['lock','Restricted access','Authorized customers only.'],['clock','Temporary sessions','Every scan PIN expires after 24 hours.']];
+ return $('div',{class:'auth'},$('section',{class:'left'},$('a',{class:'back',href:'index.html'},ic('left'),'Back to home'),$('span',{class:'badge'},$('i'),'AUTHENTICATION ONLINE'),$('h1',{},'Secure access ',$('em',{},'starts here.')),$('p',{},'Sign in to generate scan sessions, follow them live and read every suspicious file ranked by danger.'),$('div',{class:'featrow'},...F.map(([i,t,s])=>$('div',{class:'feat'},$('div',{class:'ico'},ic(i)),$('div',{},$('b',{},t),$('span',{},s)))))),
+  $('section',{class:'right'},$('div',{class:'box'},$('span',{class:'eyebrow'},'Customer authentication'),$('h2',{},'Welcome back.'),$('p',{class:'sub'},'Sign in to continue to the RzCore dashboard.'),
+   BOOTERR?$('div',{class:'dm'},ic('alert'),$('span',{},BOOTERR)):'',
+   DEMO?$('div',{class:'dm'},ic('alert'),$('span',{},'Demo mode: no server detected. Any email and an 8+ character password will work. Run start.bat for real scans.')):'',
+   DEMO?$('button',{class:'btn alt w',onclick:()=>toast('Discord login needs the server (start.bat)')},ic('chat'),'Continue with Discord'):$('a',{class:'btn w',href:'/auth/discord'},ic('chat'),'Continue with Discord'),
+   $('div',{class:'or'},'or use email'),$('div',{class:'fld'},$('label',{for:'em'},'Email'),em),$('div',{class:'fld'},$('label',{for:'pw'},'Password'),pw),err,
+   $('div',{class:'row'},$('button',{class:'btn',onclick:go('login')},'Sign in'),$('button',{class:'btn alt',onclick:go('register')},'Create account')),
+   $('a',{class:'btn alt w',style:'margin-top:14px',href:SUPPORT,target:'_blank',rel:'noopener'},ic('chat'),'Need help? Join the support Discord'),
+   $('p',{class:'fine'},'Your password is hashed and never shared. By continuing you agree that scans only run with the player\'s consent.'))))}
 /* ---------- helpers ---------- */
 async function startTrial(){const r=await api('trial',{});if(r&&r.ok){toast('Free trial started: 24 hours of access');setTimeout(()=>location.reload(),900)}else modal('Free trial unavailable',(r&&r.error)||'Could not start the trial.',$('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},$('a',{class:'btn',href:'https://discord.gg/uGrWkMn9QU',target:'_blank',rel:'noopener'},'Buy on Discord'),$('a',{class:'btn alt',href:'index.html#home-pricing'},'See plans')))}
 const trialNote='One free trial per Discord account and per network. To stop multi-accounts we check your Discord ID and your IP address (the IP is stored only as a hash).';
@@ -423,25 +426,6 @@ function members(){let role='user',dur='1m',pack=false,list=[];
   $('p',{class:'mu',style:'font-size:13px;margin:0 0 14px'},'Pick a preset or type any number of hours, days, weeks, months or years. The time left counts down live. Every plan covers all games: FiveM, RedM, CS:GO, Roblox and more. Founder has the same rights as the owner and never expires. The owner can remove a founder, but a founder cannot remove the owner.'),
   $('button',{class:'btn',onclick:give},ic('check'),'Give access'),msg),
   $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Members'),U.role==='owner'?$('div',{class:'tbar'},$('a',{class:'btn alt sm',href:'/api/admin/backup',download:'rzcore-backup.json'},ic('dl'),'Backup'),$('button',{class:'btn alt sm',onclick:()=>restore.click()},ic('plus'),'Restore'),restore):''),body))}
-function blacklist(){const id=$('input',{placeholder:'Discord ID, e.g. 123456789012345678',inputmode:'numeric',maxlength:'22'}),rsn=$('input',{placeholder:'Reason (optional)',maxlength:'200'}),msg=$('div',{style:'font-size:13px;min-height:18px;margin-top:12px'}),body=$('div'),lbody=$('div');
- const load=async()=>{const r=await api('admin/blacklist'),L=(r&&r.blacklist)||[],LG=(r&&r.logs)||[];
-  body.replaceChildren(L.length?$('div',{class:'tw'},$('table',{},$('thead',{},$('tr',{},...['Player','Reason','Added by','Date',''].map(h=>$('th',{},h)))),$('tbody',{},...L.map(b=>$('tr',{},$('td',{},$('div',{style:'display:flex;gap:10px;align-items:center'},avTile(b.name||'#',b.avatar,36),$('div',{},$('b',{},b.name||'Unknown'),$('div',{class:'mu mono',style:'font-size:11.5px'},b.id)))),$('td',{},b.reason||'-'),$('td',{class:'mu'},b.by||'-'),$('td',{class:'mu'},new Date(b.at).toLocaleString()),$('td',{style:'text-align:right'},$('button',{class:'btn alt sm',onclick:()=>del(b)},ic('trash'),'Remove'))))))):$('div',{class:'empty'},'No ID blacklisted yet.'));
-  lbody.replaceChildren(LG.length?$('div',{class:'tw'},$('table',{},$('thead',{},$('tr',{},...['Event','Details','Date'].map(h=>$('th',{},h)))),$('tbody',{},...LG.map(g=>$('tr',{},$('td',{},$('div',{style:'display:flex;gap:8px;align-items:center'},g.avatar?$('img',{src:g.avatar,alt:'',style:'width:24px;height:24px;border-radius:50%;object-fit:cover'}):'',$('span',{class:'pl nt'},g.kind||''))),$('td',{},(g.fields||[]).map(f=>f.name+': '+f.value).join(' · ')||g.text||''),$('td',{class:'mu'},new Date(g.at).toLocaleString())))))):$('div',{class:'empty'},'No logs yet.'))};
- const add=async()=>{msg.textContent='';const r=await api('admin/blacklist',{id:id.value.trim(),reason:rsn.value.trim(),action:'add'});if(r&&r.ok){toast('ID blacklisted');id.value='';rsn.value='';load()}else{msg.style.color='#ff6b73';msg.textContent=(r&&r.error)||'Something went wrong'}};
- const del=async b=>{if(!confirm('Remove '+b.id+' from the blacklist?'))return;const r=await api('admin/blacklist',{id:b.id,action:'remove'});if(r&&r.ok){toast('Removed');load()}else toast((r&&r.error)||'Could not remove')};
- id.addEventListener('keydown',e=>e.key==='Enter'&&add());load();
- return $('div',{style:'display:grid;gap:16px'},
-  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Blacklist'),$('span',{class:'pl nt'},'Staff')),$('p',{class:'mu',style:'font-size:13.5px;margin:0 0 14px'},'Blacklist a player or a viewer by Discord ID. A blacklisted ID can no longer sign in to the site and can no longer generate a PIN or send a scan. Every action is logged, the stored logs are encrypted and the IDs are masked inside them.'),
-   $('div',{class:'row'},id,$('button',{class:'btn',style:'flex:none',onclick:()=>add()},ic('ban'),'Blacklist')),$('label',{class:'fl',style:'margin-top:12px'},$('span',{},'Reason'),rsn),msg),
-  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Blacklisted IDs')),body),
-  $('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Recent logs'),$('span',{class:'pl nt'},'Encrypted at rest · IDs masked')),lbody))}
-function maintenance(){let state={on:false,at:0};const msg=$('div',{style:'font-size:13px;min-height:18px;margin-top:12px'}),seg=$('div',{class:'seg'}),dt=$('input',{type:'datetime-local',style:'max-width:270px'}),st=$('span',{class:'pl nt'},'Checking…');
- const paint=()=>seg.replaceChildren(...[[true,'ON — site blocked'],[false,'OFF — site live']].map(([k,l])=>$('button',{type:'button',class:state.on===k?'on':'',onclick:()=>{state.on=k;paint()}},l)));
- const toLocal=ts=>{if(!ts)return '';const d=new Date(ts),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())};
- const load=async()=>{const r=await api('maintenance');state={on:!!(r&&r.on),at:(r&&r.at)||0};st.className='pl '+(state.on?'p3':'ok');st.textContent=state.on?'MAINTENANCE ON':'Site live';dt.value=toLocal(state.at)||toLocal(Date.now()+36e5);paint()};
- const save=async()=>{msg.textContent='';const at=state.on&&dt.value?new Date(dt.value).getTime():0;const r=await api('admin/maintenance',{on:state.on,at});if(r&&r.ok){toast(state.on?'Maintenance enabled':'Maintenance disabled');load()}else{msg.style.color='#ff6b73';msg.textContent=(r&&r.error)||'Something went wrong'}};
- load();
- return $('div',{style:'display:grid;gap:16px'},$('div',{class:'card'},$('div',{class:'ch'},$('h3',{},'Maintenance mode'),st),$('p',{class:'mu',style:'font-size:13.5px;margin:0 0 14px'},'When maintenance is ON, everyone except the staff sees a "Server under repair" screen with the return time. Blacklisted IDs still get the black screen.'),$('div',{class:'fl'},$('span',{},'Status'),seg),$('div',{class:'fl'},$('span',{},'Return time (shown to visitors)'),dt),$('button',{class:'btn',onclick:save},ic('check'),'Save'),msg))}
 function crew(){const addId=$('input',{placeholder:'Discord ID, e.g. 123456789012345678',inputmode:'numeric',maxlength:'22'}),body=$('div',{},$('p',{class:'mu',style:'font-size:13px'},'Loading…')),msg=$('div',{style:'font-size:13px;min-height:18px;margin-top:10px'});
  const row=m=>$('div',{class:'kv'},$('div',{style:'display:flex;gap:10px;align-items:center'},avTile(m.name||'#',m.avatar,30),$('div',{},$('b',{},m.name||'Unknown'),$('div',{class:'mu mono',style:'font-size:11.5px'},m.id))),$('button',{class:'btn alt sm',onclick:()=>rm(m.id)},ic('x'),'Remove'));
  const rm=async id=>{const r=await api('crew/remove',{id});if(r&&r.ok){toast('Removed from crew');await load()}else toast((r&&r.error)||'Something went wrong')};

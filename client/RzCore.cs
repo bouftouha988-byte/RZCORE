@@ -44,10 +44,8 @@ class RzCore:Form{
  static bool Ar(string n){return Array.IndexOf(AR,Path.GetExtension(n??"").ToLower())>=0;}
  // keywords short/common enough to collide with legit software (e.g. "keyser" inside "keyserver.exe",
  // a FlexLM license-server process many legit apps ship; "redengine" inside CD Projekt Red's game engine
- // files for Witcher 3 / Cyberpunk 2077; "nixware"/"fluxus" inside unrelated dev libraries) must match a
- // whole token, not just appear anywhere in the string. They are also too generic to trust as raw bytes
- // inside a binary, so the on-disk signature scan skips them and relies on name/process/registry instead.
- static readonly string[] AMBIG={Dx("OT86PDc3"),Dx("ID8nKjwiIis8"),Dx("NDY2Nyc2"),Dx("IS8wLjwq"),Dx("Ny8vKjw="),Dx("Zmhz"),Dx("JjMiKD0="),Dx("PDM7ODM3Lg==")};
+ // files for Witcher 3 / Cyberpunk 2077) must match a whole token, not just appear anywhere in the string.
+ static readonly string[] AMBIG={Dx("OT86PDc3"),Dx("ID8nKjwiIis8"),Dx("NDY2Nyc2"),Dx("IS8wLjwq"),Dx("Ny8vKjw="),Dx("Zmhz"),Dx("JjMiKD0=")};
  static bool TokenMatch(string n,string kw){
   foreach(var t in System.Text.RegularExpressions.Regex.Split(n,"[^a-z0-9]+")){
    if(t.Length==0)continue;
@@ -74,7 +72,7 @@ class RzCore:Form{
  System.Windows.Forms.Timer tm=new System.Windows.Forms.Timer();
  Dictionary<string,Font> fc=new Dictionary<string,Font>();
  static readonly Color RED=Color.FromArgb(245,43,53),RED2=Color.FromArgb(255,115,107),OK=Color.FromArgb(61,220,151),MU=Color.FromArgb(150,150,156),MU2=Color.FromArgb(96,96,102);
- readonly Rectangle rGo=new Rectangle(160,276,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,324,320,34);
+ readonly Rectangle rGo=new Rectangle(160,276,260,42),rRetry=new Rectangle(130,250,150,40),rAgree=new Rectangle(130,324,320,34),rClose=new Rectangle(20,15,10,10),rMin=new Rectangle(36,15,10,10);
  [STAThread]static void Main(){try{if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)){Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true});return;}}catch{return;}
   Application.EnableVisualStyles();Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
   Application.ThreadException+=(a,e)=>{Log(e.Exception);};AppDomain.CurrentDomain.UnhandledException+=(a,e)=>{Log(e.ExceptionObject as Exception??new Exception("unhandled"));};
@@ -131,12 +129,6 @@ class RzCore:Form{
  // ---------------- painting ----------------
  void Card(Graphics g,float x,float y,float w,float h,float r,int a){using(var p=RR(x,y,w,h,r)){using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(a+10,255,255,255),Color.FromArgb(Math.Max(4,a-8),255,255,255),70f))g.FillPath(br,p);using(var pn=new Pen(Color.FromArgb(38,255,255,255)))g.DrawPath(pn,p);}}
  void T(Graphics g,string t,Font f,Color c,float x,float y){using(var b=new SolidBrush(c))g.DrawString(t,f,b,x,y);}
- // mono text drawn with tracking (extra gap between glyphs, in em) to match the site's letter-spacing
- void TS(Graphics g,string t,Font f,Color c,float x,float y,float em){
-  var sf=StringFormat.GenericTypographic;using(var b=new SolidBrush(c)){float sp=f.Size*em;foreach(char ch in t){string s=ch.ToString();g.DrawString(s,f,b,x,y,sf);x+=g.MeasureString(s,f,PointF.Empty,sf).Width+sp;}}}
- // same as TS but anchored on its right edge (used for the trailing SCANNING / COMPLETE label)
- void TSR(Graphics g,string t,Font f,Color c,float rx,float y,float em){
-  var sf=StringFormat.GenericTypographic;float sp=f.Size*em,w=0f;foreach(char ch in t)w+=g.MeasureString(ch.ToString(),f,PointF.Empty,sf).Width+sp;TS(g,t,f,c,rx-w,y,em);}
  void TR(Graphics g,string t,Font f,Color c,RectangleF r,StringAlignment h,StringAlignment v){using(var b=new SolidBrush(c))g.DrawString(t,f,b,r,new StringFormat{Alignment=h,LineAlignment=v,Trimming=StringTrimming.EllipsisCharacter});}
  void Btn(Graphics g,Rectangle r,string t,bool primary,bool hover,bool enabled){
   using(var p=RR(r.X,r.Y,r.Width,r.Height,12)){
@@ -161,74 +153,51 @@ class RzCore:Form{
   glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
  // soft snow drifting over the whole window, looping forever via the animation tick we already have
  void Snow(Graphics g){
-  using(var br=new SolidBrush(Color.FromArgb(150,255,255,255))){
-   for(int i=0;i<30;i++){
+  using(var br=new SolidBrush(Color.FromArgb(110,255,255,255))){
+   for(int i=0;i<18;i++){
     float speed=.45f+(i%5)*.1f;
     float baseX=(i*47f)%(W-10)+5;
     float sway=(float)Math.Sin((tick+i*17)*0.025f)*6f;
     float x=baseX+sway;
     float y=((tick*speed)+i*53f)%(H+16)-10;
-    float sz=1.2f+(i%3)*0.8f;
+    float sz=1.3f+(i%3)*0.7f;
     g.FillEllipse(br,x,y,sz,sz);
    }
-  }
- }
- // accumulated snow along the top edge of the card — same look as the site's .snowcap:
- // a solid band plus rounded scallops that gently float and drift sideways, clipped by the rounded window
- void SnowCap(Graphics g){
-  float fy=(float)Math.Sin(tick*0.05f)*1.4f,drift=(tick*0.5f)%28f;
-  using(var br=new SolidBrush(Color.FromArgb(252,250,251,255))){
-   g.FillRectangle(br,-4,-5+fy,W+8,11);
-   for(float x=-56f-drift;x<W+28;x+=28f)g.FillEllipse(br,x,-14+fy,26,26);
   }
  }
  protected override void OnPaintBackground(PaintEventArgs e){if(bg!=null)e.Graphics.DrawImageUnscaled(bg,0,0);}
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-  // accumulated snow on the top edge of the card, drawn first so the brand and badge stay on top
-  SnowCap(g);
-  // header like the site's LIVE ANALYSIS panel: brand on the left, badge pinned to the top-right edge
-  Brand(g);
-  Badge(g);
+  // header: two small window-control dots top-left, centered brand tag, thin red hairline
+  using(var p=RR(rClose.X,rClose.Y,rClose.Width,rClose.Height,5))using(var br=new SolidBrush(hov==4?RED:Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
+  using(var p=RR(rMin.X,rMin.Y,rMin.Width,rMin.Height,5))using(var br=new SolidBrush(hov==5?Color.FromArgb(255,70,70,74):Color.FromArgb(255,28,28,31)))using(var pn=new Pen(Color.FromArgb(26,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
+  TR(g,"RZCORE \u00b7 PC-CHECKER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,14,W,14),StringAlignment.Center,StringAlignment.Center);
+  using(var hl=new LinearGradientBrush(new RectangleF(0,40,W,1),Color.Transparent,Color.Transparent,0f)){var bl=new ColorBlend(3);bl.Colors=new[]{Color.FromArgb(0,255,70,80),Color.FromArgb(160,255,70,80),Color.FromArgb(0,255,70,80)};bl.Positions=new[]{0f,.5f,1f};hl.InterpolationColors=bl;g.FillRectangle(hl,0,40,W,1);}
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
   Snow(g);
-  // footer like the site's panel: eyebrow, status + %, progress bar, then a forensic line
-  float fY=370;
-  TS(g,"SYSTEM ANALYSIS",F(8f,FontStyle.Bold,true),MU2,24,fY,.18f);
-  T(g,status,F(11f,FontStyle.Regular,true),Color.FromArgb(204,255,255,255),24,fY+13);
-  if(state>0)TR(g,(int)Math.Round(pct)+"%",F(14f,FontStyle.Bold,true),Color.White,new RectangleF(24,fY+11,W-48,18),StringAlignment.Far,StringAlignment.Center);
-  float trackY=fY+38,trackH=7;
-  using(var p=RR(24,trackY,W-48,trackH,3.5f))using(var br=new SolidBrush(Color.FromArgb(20,255,255,255)))g.FillPath(br,p);
+  // bottom bar — redesigned: pulsing status dot, percentage as a small pill, glowing fill with a bright top highlight
+  using(var dot=new SolidBrush(Color.FromArgb(220,RED2)))g.FillEllipse(dot,24,392,6,6);
+  T(g,"SYSTEM ANALYSIS",F(7.5f,FontStyle.Bold,true),MU2,36,394);
+  if(state>0){
+   string pctTxt=(int)Math.Round(pct)+"%";var pf=F(9.5f,FontStyle.Bold,true);
+   var sz=g.MeasureString(pctTxt,pf);float pw=sz.Width+18,px=W-24-pw;
+   using(var pb=RR(px,388,pw,18,9))using(var pbr=new SolidBrush(Color.FromArgb(26,RED.R,RED.G,RED.B)))using(var ppen=new Pen(Color.FromArgb(70,RED.R,RED.G,RED.B))){g.FillPath(pbr,pb);g.DrawPath(ppen,pb);}
+   TR(g,pctTxt,pf,RED2,new RectangleF(px,388,pw,18),StringAlignment.Center,StringAlignment.Center);
+  }
+  float trackY=414,trackH=6;
+  using(var p=RR(24,trackY,W-48,trackH,3))using(var br=new SolidBrush(Color.FromArgb(22,255,255,255)))g.FillPath(br,p);
   float w=(W-48)*pct/100f;
   if(w>=6){
    using(var glow=RR(24,trackY-2,w+4,trackH+4,5))using(var gbr=new SolidBrush(Color.FromArgb(28,RED.R,RED.G,RED.B)))g.FillPath(gbr,glow);
-   using(var p=RR(24,trackY,w,trackH,3.5f))using(var br=new LinearGradientBrush(new RectangleF(24,trackY,w,trackH),Color.FromArgb(230,245,43,53),Color.FromArgb(255,255,115,107),0f))g.FillPath(br,p);
-   using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);}
-  TS(g,"FORENSIC ENGINE ONLINE",F(8f,FontStyle.Bold,true),MU2,24,fY+50,.18f);
-  TSR(g,state==0?"IDLE":state==1?"SCANNING":"COMPLETE",F(8f,FontStyle.Bold,true),MU2,W-24,fY+50,.18f);
-}
- // small brand block top-left: logo tile + wordmark, exactly like the site's .top
- void Brand(Graphics g){
-  if(logo!=null)g.DrawImage(logo,24,40,28,28);
-  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,40);
-  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,56);
- }
- // "LIVE ANALYSIS" badge pinned to the top-right edge, like the site's .badge: a black pill with
- // rounded bottom corners and a pulsing red dot
- void Badge(Graphics g){
-  float bw=118,bh=26,bx=W-22-bw;
-  using(var p=new GraphicsPath()){
-   p.AddLine(bx,0,bx+bw,0);p.AddLine(bx+bw,0,bx+bw,bh-13);
-   p.AddArc(bx+bw-13,bh-13,13,13,0,90);p.AddLine(bx+bw-13,bh,bx+13,bh);
-   p.AddArc(bx,bh-13,13,13,90,90);p.AddLine(bx,bh-13,bx,0);p.CloseFigure();
-   using(var br=new SolidBrush(Color.FromArgb(10,10,10)))g.FillPath(br,p);
-   using(var pn=new Pen(Color.FromArgb(40,255,255,255)))g.DrawPath(pn,p);}
-  float pl=.3f+.7f*(float)(.5+.5*Math.Sin(tick*.12));
-  using(var db=new SolidBrush(Color.FromArgb((int)(255*pl),RED)))g.FillEllipse(db,bx+14,10,6,6);
-  TR(g,"LIVE ANALYSIS",F(7.5f,FontStyle.Bold,true),Color.FromArgb(205,255,255,255),new RectangleF(bx+26,0,bw-30,bh),StringAlignment.Near,StringAlignment.Center);
- }
+   using(var p=RR(24,trackY,w,trackH,3))using(var br=new LinearGradientBrush(new RectangleF(24,trackY,w,trackH),Color.FromArgb(230,180,22,30),Color.FromArgb(255,255,150,145),0f))g.FillPath(br,p);
+   using(var hl=RR(25,trackY+1,Math.Max(w-2,0),1.4f,1))using(var hbr=new SolidBrush(Color.FromArgb(90,255,255,255)))g.FillPath(hbr,hl);
+  }}
  void PaintStart(Graphics g){
+  // header like the site card: small brand top-left
+  if(logo!=null)g.DrawImage(logo,24,50,28,28);
+  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,50);
+  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,66);
   // animated logo (same animation as the scan screen)
   if(lt!=null&&lp!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
   TR(g,"ENTER THE SESSION PIN FROM YOUR REVIEWER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,194,W,14),StringAlignment.Center,StringAlignment.Center);
@@ -241,7 +210,15 @@ class RzCore:Form{
   if(agree)using(var pn=new Pen(Color.White,1.8f)){g.DrawLines(pn,new[]{new PointF(cr.X+5,cr.Y+17),new PointF(cr.X+8,cr.Y+20.5f),new PointF(cr.X+14,cr.Y+13)});}
   TR(g,"I agree to this PC scan \u2014 only suspicious matches are sent to your reviewer. Nothing else leaves your PC.",F(8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+24,cr.Y+2,cr.Width-24,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
  void PaintScan(Graphics g){
-  if(lt!=null&&lp!=null)LogoAnim(g,161,123,.46f);else Orb(g,W/2f,196,1f,1f);}
+  if(lt!=null&&lp!=null)LogoAnim(g,180,91,.3929f);else Orb(g,W/2f,170,1f,1f);
+  TR(g,"Scanning your PC",F(12.5f,FontStyle.Bold,false),Color.White,new RectangleF(0,267,W,20),StringAlignment.Center,StringAlignment.Center);
+  TR(g,status,F(8.5f,FontStyle.Regular,false),MU,new RectangleF(100,289,W-200,24),StringAlignment.Center,StringAlignment.Near);
+  float sx=100,sy=325,sh=5,sw=(W-200-8f*(STG.Length-1))/STG.Length;
+  for(int i=0;i<STG.Length;i++){bool done=i<stg,act=i==stg;Color c=done?OK:act?RED:Color.FromArgb(40,255,255,255);
+   float segx=sx+i*(sw+8f);
+   if(act)using(var glow=RR(segx-2,sy-2,sw+4,sh+4,5))using(var gbr=new SolidBrush(Color.FromArgb(55,RED.R,RED.G,RED.B)))g.FillPath(gbr,glow);
+   using(var p=RR(segx,sy,sw,sh,2.5f))using(var br=new SolidBrush(c)){g.FillPath(br,p);
+    if(done){using(var hl=RR(segx,sy,sw,1.6f,1))using(var hbr=new SolidBrush(Color.FromArgb(70,255,255,255)))g.FillPath(hbr,hl);}}}}
 void PaintDone(Graphics g){
   if(clean){
    // nothing was found at all — no severity breakdown to show, just the logo, then the app closes itself
@@ -267,11 +244,13 @@ void PaintDone(Graphics g){
   }else Btn(g,CloseR(),"Close",false,hov==3,false);}
  Rectangle CloseR(){return sendSt==2?new Rectangle(300,250,150,40):new Rectangle(130,262,320,40);}
  int Hit(Point p){
+  if(rClose.Contains(p))return 4;if(rMin.Contains(p))return 5;
   if(state==0){if(rGo.Contains(p))return 1;if(rAgree.Contains(p))return 6;}
   if(state==2){if(sendSt==2&&rRetry.Contains(p))return 2;if(CloseR().Contains(p))return 3;}
   return 0;}
  protected override void OnMouseMove(MouseEventArgs e){int h=Hit(e.Location);if(h!=hov){hov=h;Cursor=h>0?Cursors.Hand:Cursors.Default;Invalidate();}}
  protected override void OnMouseDown(MouseEventArgs e){int h=Hit(e.Location);
+  if(h==4){Close();return;}if(h==5){WindowState=FormWindowState.Minimized;return;}
   if(h==1){Start();return;}if(h==6){agree=!agree;Invalidate();return;}if(h==2){StartSend();return;}if(h==3){Close();return;}
   ReleaseCapture();SendMessage(Handle,0xA1,2,0);}
  // ---------------- scanning ----------------
@@ -463,12 +442,7 @@ void PaintDone(Graphics g){
    catch(Exception e){sendMsg=e.Message;sendSt=2;}});}
 
  // ---- byte search + native memory helpers ----
- static bool Al(byte c){return (c>='a'&&c<='z')||(c>='0'&&c<='9');}
-// whole-token byte search (the buffer is lowercased before searching): the keyword must not be glued
-// to another letter/digit on either side. So "keyser" inside "keyserver", "redengine" inside
-// "redenginelauncher", or a random "nixware" inside a bigger blob no longer counts as a real hit,
-// on the hard drive as well as in process memory.
-static int FindWord(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return -1;byte f=p[0];int i=0,last=n-m;while(i<=last){i=Array.IndexOf(h,f,i,last-i+1);if(i<0)return -1;int j=1;while(j<m&&h[i+j]==p[j])j++;if(j==m&&(i==0||!Al(h[i-1]))&&(i+m>=n||!Al(h[i+m])))return i;i++;}return -1;}
+ static int Find(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return -1;byte f=p[0];int i=0,last=n-m;while(i<=last){i=Array.IndexOf(h,f,i,last-i+1);if(i<0)return -1;int j=1;while(j<m&&h[i+j]==p[j])j++;if(j==m)return i;i++;}return -1;}
  [DllImport("kernel32.dll")]static extern IntPtr OpenProcess(int a,bool b,int pid);
  [DllImport("kernel32.dll")]static extern bool ReadProcessMemory(IntPtr h,IntPtr addr,byte[] buf,int size,out IntPtr read);
  [DllImport("kernel32.dll")]static extern int VirtualQueryEx(IntPtr h,IntPtr addr,out MBI mbi,int len);
@@ -499,7 +473,7 @@ static int FindWord(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return 
       string fl=f.FullName.ToLower();if(fl==self||f.Name.ToLower().StartsWith("rzcore")||Sk(fl)||f.Length<20000||f.Length>60L*1048576)continue;
       files++;int n;try{using(var fs=new FileStream(f.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))n=fs.Read(buf,0,buf.Length);}catch{continue;}
       for(int i=0;i<n;i++){byte c=buf[i];if(c>='A'&&c<='Z')buf[i]=(byte)(c+32);}
-      for(int k=0;k<pats.Count;k++){string sg=SG[k/2];if(Array.IndexOf(AMBIG,sg)>=0)continue;if(FindWord(buf,n,pats[k])>=0){string vd=Ver(f.FullName);if(vd!=null)Add(Array.IndexOf(SG3,sg)>=0?3:2,"Cheat Signatures","File",vd+"  [contains \""+sg+"\"]");break;}}}
+      for(int k=0;k<pats.Count;k++)if(Find(buf,n,pats[k])>=0){string sg=SG[k/2];string vd=Ver(f.FullName);if(vd!=null)Add(Array.IndexOf(SG3,sg)>=0?3:2,"Cheat Signatures","File",vd+"  [contains \""+sg+"\"]");break;}}
      if(cur.Value<5)foreach(var d in di.EnumerateDirectories()){if((d.Attributes&FileAttributes.ReparsePoint)!=0)continue;string nl=d.Name.ToLower();if(nl=="microsoft"||nl=="google"||nl=="mozilla"||nl=="packages"||nl=="discord"||nl=="code"||nl=="npm"||nl=="windows"||nl=="$recycle.bin"||nl=="system volume information"||nl=="programdata"||nl=="windowsapps")continue;st.Push(new KeyValuePair<string,int>(d.FullName,cur.Value+1));}
     }catch{}}}}
  // ---- browser + DNS service memory (strings left behind even after history was cleared) ----
@@ -519,7 +493,7 @@ static int FindWord(byte[] h,int n,byte[] p){int m=p.Length;if(m==0||n<m)return 
       for(long o=0;o<size&&read<300L*1048576;o+=buf.Length){int want=(int)Math.Min((long)buf.Length,size-o);IntPtr got;if(!ReadProcessMemory(h,(IntPtr)(addr+o),buf,want,out got)||(long)got<=0)break;int n=(int)(long)got;read+=n;
        for(int i=0;i<n;i++){byte c=buf[i];if(c>='A'&&c<='Z')buf[i]=(byte)(c+32);}
        for(int k=0;k<pats.Count;k++){string nm=MS[k/2],key=kv.Value+"|"+nm;if(hit.Contains(key))continue;
-        if(FindWord(buf,n,pats[k])>=0){hit.Add(key);var r=MW(nm);Add(r!=null?int.Parse(r[1]):2,r!=null?r[0]:"Browser Memory","Browser","Seen in "+kv.Value+" memory: "+nm.TrimEnd('.')+" (visited recently, even if history was cleared)");}}}}
+        if(Find(buf,n,pats[k])>=0){hit.Add(key);var r=MW(nm);Add(r!=null?int.Parse(r[1]):2,r!=null?r[0]:"Browser Memory","Browser","Seen in "+kv.Value+" memory: "+nm.TrimEnd('.')+" (visited recently, even if history was cleared)");}}}}
      addr+=size;if(addr<=0)break;}
    }catch{}finally{if(h!=IntPtr.Zero)CloseHandle(h);}}}
  // ---- PC timeline: Windows install date, boots, uninstalled programs ----
