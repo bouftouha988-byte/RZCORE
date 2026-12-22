@@ -150,7 +150,7 @@ const srv=http.createServer(async(req,res)=>{
   if(me&&isBlack(me.id)){res.writeHead(403,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(W('blocked.html')))}
   if(db.maint&&db.maint.on&&!isStaff(me)){res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Retry-After':'3600'});return res.end(fs.readFileSync(W('maintenance.html')))}
   const fl=W(p==='/dashboard.html'?'dashboard.html':'index.html');
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(fl))}
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(fs.readFileSync(fl))}
  if(p==='/blocked.html'||p==='/maintenance.html'){const f=path.join(__dirname,'..','WEBSITE',p.slice(1));if(!fs.existsSync(f)){res.writeHead(404);return res.end('Not found')}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(fs.readFileSync(f))}
  if(p==='/auth/discord'){if(!CID||!CSEC)return htmlErr(res,500,'Discord sign-in is not configured on the server. Missing: '+(!CID?'DISCORD_CLIENT_ID ':'')+(!CSEC?'DISCORD_CLIENT_SECRET':'')+'. Add it in your host settings (Render > Environment) and redeploy.');
   const st=crypto.randomBytes(12).toString('hex');setc(res,'st',mk({st}),600);
@@ -200,7 +200,7 @@ const srv=http.createServer(async(req,res)=>{
   return send(res,200,{player:pinfo(id),scans:db.scans.filter(x=>x.discord===id&&(isStaff(me)||x.by===me.id)).slice(-20).reverse().map(x=>({pin:x.pin,game:x.game,risk:x.risk,at:x.at,marked:!!x.marked}))})}
  if(p==='/api/admin/backup'){if(!me||me.role!=='owner')return send(res,403,{error:'Owner only'});
   res.writeHead(200,{'Content-Type':'application/json','Content-Disposition':'attachment; filename="rzcore-backup-'+new Date().toISOString().slice(0,10)+'.json"'});return res.end(JSON.stringify({users:db.users,players:db.players,trials:db.trials}))}
- if(req.method!=='POST')return send(res,405,{});
+ if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
  {const o=req.headers.origin;if(o){let oh='';try{oh=new URL(o).host}catch{}if(oh!==req.headers.host)return send(res,403,{error:'Bad origin'})}}
  if(p==='/api/trial'){if(!me)return send(res,401,{error:'Sign in with Discord first'});
   if(me.via!=='discord')return send(res,403,{error:'The free trial needs a Discord login (one trial per Discord account).'});
@@ -309,7 +309,7 @@ const srv=http.createServer(async(req,res)=>{
   const m=b.meta||{},st=(v,n)=>String(v==null?'':v).slice(0,n);
   const meta={install:st(m.install,40),days:Number.isFinite(+m.days)?Math.round(+m.days):-1,boots:(Array.isArray(m.boots)?m.boots:[]).slice(0,5).map(x=>st(x,40)),uninstalls:(Array.isArray(m.uninstalls)?m.uninstalls:[]).slice(0,25).map(x=>({n:st(x&&x.n,80),t:st(x&&x.t,40)}))};
   pn.used=true;db.scans.push({pin:String(b.pin),by:pn.by,game:pn.game,os:String(b.os||'').slice(0,100),findings:f,meta,risk:risk(f),at:Date.now()});if(!await commit(res,true))return;return send(res,200,{ok:true})}
- send(res,404,{});
+ send(res,404,{error:'Unknown action "'+p+'" on the server. Reload the page with Ctrl+F5 — a cached dashboard can call an old route, and the server may need a redeploy.'});
  }catch(e){console.error(e);send(res,500,{error:'Server error'})}
 });
 (async()=>{
