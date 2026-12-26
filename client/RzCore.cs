@@ -86,7 +86,7 @@ class RzCore:Form{
  static Color RC(string r){return r=="Severe"?SC(3):r=="High"?SC(2):r=="Medium"?SC(1):OK;}
  RzCore(){
   Text="RzCore PC-Checker";FormBorderStyle=FormBorderStyle.None;ClientSize=new Size(W,H);StartPosition=FormStartPosition.CenterScreen;DoubleBuffered=true;BackColor=Color.Black;ForeColor=Color.White;Font=new Font("Segoe UI",9.5f);
-  try{var st=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");if(st!=null){logo=Image.FromStream(st);using(var bmp=new Bitmap(logo))Icon=Icon.FromHandle(bmp.GetHicon());}}catch{}
+  try{var st=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");if(st!=null){logo=Image.FromStream(st);using(var bmp=new Bitmap(64,64)){using(var ig=Graphics.FromImage(bmp)){ig.InterpolationMode=InterpolationMode.HighQualityBicubic;ig.DrawImage(logo,0,8,64,47);}Icon=Icon.FromHandle(bmp.GetHicon());}}}catch{}
   try{var asm=Assembly.GetExecutingAssembly();lt=Image.FromStream(asm.GetManifestResourceStream("lt.png"));lp=Image.FromStream(asm.GetManifestResourceStream("lp.png"));}catch{lt=null;lp=null;}
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);
   Region=new Region(RR(0,0,W,H,22));BuildCache();
@@ -103,30 +103,38 @@ class RzCore:Form{
    if(File.Exists(c)){var u=File.ReadAllText(c).Trim();if(u.StartsWith("http"))return u.TrimEnd('/');}
    using(var fs=new FileStream(f,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){int n=(int)Math.Min(500,fs.Length);fs.Seek(-n,SeekOrigin.End);var b=new byte[n];fs.Read(b,0,n);string t=Encoding.ASCII.GetString(b);int i=t.LastIndexOf("RZSRV=");
     if(i>=0){int e=t.IndexOf('\n',i);if(e>i){var u=t.Substring(i+6,e-i-6).Trim();if(u.StartsWith("http"))return u.TrimEnd('/');}}}}catch{}return SERVER;}
- // ---- logo animation: black logo -> red "water" rises -> magnifier leaves, inspects the logo, comes back -> drains and restarts ----
+ // ---- animation Noel : logo eclaire -> le rouge monte -> la loupe inspecte -> reflet et etincelles (meme animation que le site) ----
  Image lt,lp;string pinErr="";bool checking=false;
- static ImageAttributes IA(float a,float or,float og,float ob,bool keep){float k=keep?1f:0f;var m=new ColorMatrix(new float[][]{new float[]{k,0,0,0,0},new float[]{0,k,0,0,0},new float[]{0,0,k,0,0},new float[]{0,0,0,a,0},new float[]{or,og,ob,0,1}});var ia=new ImageAttributes();ia.SetColorMatrix(m);return ia;}
- ImageAttributes aBlk=IA(1f,.07f,.07f,.08f,false),aHalf=IA(.5f,0,0,0,true),aLit=IA(1f,.2f,.14f,.14f,true);
+ static ImageAttributes IA(float a,float add){var m=new ColorMatrix(new float[][]{new float[]{1,0,0,0,0},new float[]{0,1,0,0,0},new float[]{0,0,1,0,0},new float[]{0,0,0,a,0},new float[]{add,add,add,0,1}});var ia=new ImageAttributes();ia.SetColorMatrix(m);return ia;}
+ ImageAttributes aDim=IA(.3f,0f),aHalf=IA(.5f,0f),aShine=IA(.55f,.8f);
  static float Sm(float x){x=Math.Max(0f,Math.Min(1f,x));return x*x*(3-2*x);}
- static readonly float[][] KP={new[]{0f,0f},new[]{-110f,115f},new[]{-250f,135f},new[]{-345f,115f},new[]{-215f,80f},new[]{-80f,40f},new[]{0f,0f}};
+ static readonly float[][] KP={new[]{190f,-60f},new[]{-60f,190f},new[]{-230f,215f},new[]{-345f,195f},new[]{-200f,160f},new[]{-60f,140f},new[]{190f,-60f}};
+ static readonly float[][] ST={new[]{40f,120f,0f},new[]{150f,62f,.9f},new[]{300f,40f,2.1f},new[]{528f,330f,3.2f},new[]{250f,372f,4.4f},new[]{455f,28f,5.3f}};
  static void DL(Graphics g,Image im,ImageAttributes ia){g.DrawImage(im,new Rectangle(0,0,560,412),0,0,560,412,GraphicsUnit.Pixel,ia);}
  void LogoAnim(Graphics g,float X0,float Y0,float s){
-  int cyc=330;float t=(tick%cyc)/(float)cyc,f,p=-1f;
-  f=t<.06f?0f:t<.44f?Sm((t-.06f)/.38f):t<.92f?1f:1f-Sm((t-.92f)/.08f);
-  if(t>.52f&&t<.86f)p=(t-.52f)/.34f;
-  float ox=0,oy=0,rot=0,sc=1f;
-  if(p>=0){float sg=p*6f;int i=Math.Min(5,(int)sg);float fr=sg-i;fr=(fr+Sm(fr))/2f;ox=KP[i][0]+(KP[i+1][0]-KP[i][0])*fr;oy=KP[i][1]+(KP[i+1][1]-KP[i][1])*fr;rot=7f*(float)Math.Sin(p*Math.PI*6);sc=1f+.12f*(float)Math.Sin(p*Math.PI);}
-  var gs=g.Save();g.TranslateTransform(X0,Y0);g.ScaleTransform(s,s);g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-  DL(g,lt,aBlk);DL(g,lp,aBlk);
+  float t=(tick%330)/330f,f,p=-1f;
+  f=t<.05f?0f:t<.3f?Sm((t-.05f)/.25f):t<.94f?1f:1f-Sm((t-.94f)/.06f);
+  if(t>.38f&&t<.72f)p=(t-.38f)/.34f;
+  var all=g.Save();g.TranslateTransform(X0,Y0);g.ScaleTransform(s,s);g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+  var body=g.Save();
+  g.TranslateTransform(280,206);g.RotateTransform(1.4f*(float)Math.Sin(tick*.05));g.TranslateTransform(-280,-206+5f*(float)Math.Sin(tick*.08));
+  DL(g,lt,aDim);
   for(int w=0;w<2;w++){if(f<=0f)break;float sy=(w==0?418f:430f)-460f*f,ph=tick*(w==0?.13f:.19f)+w*2f,am=w==0?9f:6f;var pts=new List<PointF>();
    for(int x=-10;x<=570;x+=10)pts.Add(new PointF(x,sy+am*(float)Math.Sin(x*.028f+ph)));pts.Add(new PointF(570,480));pts.Add(new PointF(-10,480));
-   using(var gp=new GraphicsPath()){gp.AddPolygon(pts.ToArray());g.SetClip(gp);ImageAttributes ia=w==0?aHalf:null;DL(g,lt,ia);if(p<0)DL(g,lp,ia);g.ResetClip();}}
-  if(p>=0){float lx=442.7f+ox,ly=73f+oy,lr=57f*sc;
+   using(var gp=new GraphicsPath()){gp.AddPolygon(pts.ToArray());var cs=g.Save();g.SetClip(gp,CombineMode.Intersect);DL(g,lt,w==0?aHalf:null);g.Restore(cs);}}
+  if(t>.76f&&t<.9f){float bx=-160f+(t-.76f)/.14f*880f;var cs=g.Save();
+   using(var gp=new GraphicsPath()){gp.AddPolygon(new[]{new PointF(bx-25,0),new PointF(bx+45,0),new PointF(bx-25,412),new PointF(bx-95,412)});g.SetClip(gp,CombineMode.Intersect);DL(g,lt,aShine);}g.Restore(cs);}
+  if(p>=0){float sg=p*6f;int i=Math.Min(5,(int)sg);float fr=sg-i;fr=(fr+Sm(fr))/2f;
+   float ox=KP[i][0]+(KP[i+1][0]-KP[i][0])*fr,oy=KP[i][1]+(KP[i+1][1]-KP[i][1])*fr,sc=1f+.12f*(float)Math.Sin(p*Math.PI),rot=7f*(float)Math.Sin(p*Math.PI*6),lx=442.7f+ox,ly=73f+oy,lr=57f*sc;
    var g2=g.Save();
-   using(var gp=new GraphicsPath()){gp.AddEllipse(lx-lr,ly-lr,lr*2,lr*2);g.SetClip(gp);using(var br=new SolidBrush(Color.FromArgb(215,6,4,6)))g.FillEllipse(br,lx-lr,ly-lr,lr*2,lr*2);g.TranslateTransform(lx,ly);g.ScaleTransform(1.45f,1.45f);g.TranslateTransform(-lx,-ly);DL(g,lt,aLit);}
+   using(var gp=new GraphicsPath()){gp.AddEllipse(lx-lr,ly-lr,lr*2,lr*2);g.SetClip(gp,CombineMode.Intersect);using(var br=new SolidBrush(Color.FromArgb(215,6,4,6)))g.FillEllipse(br,lx-lr,ly-lr,lr*2,lr*2);g.TranslateTransform(lx,ly);g.ScaleTransform(1.45f,1.45f);g.TranslateTransform(-lx,-ly);DL(g,lt,null);}
    g.Restore(g2);
    g.TranslateTransform(ox,oy);g.TranslateTransform(442.7f,73f);g.RotateTransform(rot);g.ScaleTransform(sc,sc);g.TranslateTransform(-442.7f,-73f);DL(g,lp,null);}
-  g.Restore(gs);}
+  g.Restore(body);
+  for(int k=0;k<ST.Length;k++){float a=(float)Math.Sin(tick*.11+ST[k][2]);if(a<=0f)continue;float cx=ST[k][0],cy=ST[k][1],r=14f*a,q=r*.18f;
+   using(var br=new SolidBrush(k%2==1?Color.FromArgb((int)(255*a),255,255,255):Color.FromArgb((int)(255*a),255,214,110)))
+    g.FillPolygon(br,new[]{new PointF(cx,cy-r),new PointF(cx+q,cy-q),new PointF(cx+r,cy),new PointF(cx+q,cy+q),new PointF(cx,cy+r),new PointF(cx-q,cy+q),new PointF(cx-r,cy),new PointF(cx-q,cy-q)});}
+  g.Restore(all);}
  void SetState(int s){state=s;pin.Visible=(s==0);Invalidate();}
  // ---------------- painting ----------------
  void Card(Graphics g,float x,float y,float w,float h,float r,int a){using(var p=RR(x,y,w,h,r)){using(var br=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(a+10,255,255,255),Color.FromArgb(Math.Max(4,a-8),255,255,255),70f))g.FillPath(br,p);using(var pn=new Pen(Color.FromArgb(38,255,255,255)))g.DrawPath(pn,p);}}
@@ -157,42 +165,31 @@ class RzCore:Form{
    using(var pn=new Pen(Color.FromArgb(9,255,255,255))){for(int x=0;x<W;x+=60)g.DrawLine(pn,x,0,x,H);for(int y=0;y<H;y+=60)g.DrawLine(pn,0,y,W,y);}
    using(var p=new GraphicsPath()){p.AddEllipse(W-520,-260,760,560);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(90,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
    using(var p=new GraphicsPath()){p.AddEllipse(-260,H-300,620,420);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(40,200,20,32);pg.SurroundColors=new[]{Color.FromArgb(0,0,0,0)};g.FillPath(pg,p);}}
+   using(var pine=new SolidBrush(Color.FromArgb(120,14,58,34))){for(int i=0;i*46<W+46;i++){float px=i*46f+8,ph=i%3==0?62f:i%3==1?44f:52f;
+     for(int k=0;k<3;k++){float top=H-ph+k*ph*.22f,half=9f+k*5f;g.FillPolygon(pine,new[]{new PointF(px,top),new PointF(px-half,top+ph*.42f),new PointF(px+half,top+ph*.42f)});}}}
    using(var p=RR(0.5f,0.5f,W-1,H-1,22))using(var pn=new Pen(Color.FromArgb(50,255,255,255)))g.DrawPath(pn,p);}
   glow=new Bitmap(256,256);using(var g=Graphics.FromImage(glow)){g.SmoothingMode=SmoothingMode.AntiAlias;using(var p=new GraphicsPath()){p.AddEllipse(0,0,255,255);using(var pg=new PathGradientBrush(p)){pg.CenterColor=Color.FromArgb(70,245,43,53);pg.SurroundColors=new[]{Color.FromArgb(0,245,43,53)};g.FillPath(pg,p);}}}}
- // soft snow drifting over the whole window, looping forever via the animation tick we already have
- void Snow(Graphics g){
-  using(var br=new SolidBrush(Color.FromArgb(150,255,255,255))){
-   for(int i=0;i<30;i++){
-    float speed=.45f+(i%5)*.1f;
-    float baseX=(i*47f)%(W-10)+5;
-    float sway=(float)Math.Sin((tick+i*17)*0.025f)*6f;
-    float x=baseX+sway;
-    float y=((tick*speed)+i*53f)%(H+16)-10;
-    float sz=1.2f+(i%3)*0.8f;
-    g.FillEllipse(br,x,y,sz,sz);
-   }
-  }
- }
- // accumulated snow along the top edge of the card — same look as the site's .snowcap:
- // a solid band plus rounded scallops that gently float and drift sideways, clipped by the rounded window
- void SnowCap(Graphics g){
-  float fy=(float)Math.Sin(tick*0.05f)*1.4f,drift=(tick*0.5f)%28f;
-  using(var br=new SolidBrush(Color.FromArgb(252,250,251,255))){
-   g.FillRectangle(br,-4,-5+fy,W+8,11);
-   for(float x=-56f-drift;x<W+28;x+=28f)g.FillEllipse(br,x,-14+fy,26,26);
-  }
+ // guirlande de Noel en haut de la fenetre (ampoules qui clignotent)
+ static readonly Color[] XC={Color.FromArgb(255,45,58),Color.FromArgb(255,210,63),Color.FromArgb(53,208,115),Color.FromArgb(58,160,255),Color.FromArgb(255,123,208),Color.White};
+ void Lights(Graphics g){
+  const int n=16;var wire=new PointF[n+2];wire[0]=new PointF(0,4);wire[n+1]=new PointF(W,4);
+  for(int i=0;i<n;i++){float u=(i+.5f)/n;wire[i+1]=new PointF(u*W,6f+9f*(float)Math.Sin(Math.PI*u)+(i%2)*3f);}
+  using(var pn=new Pen(Color.FromArgb(150,70,120,80),1.6f))g.DrawCurve(pn,wire,.4f);
+  for(int i=0;i<n;i++){float x=wire[i+1].X,y=wire[i+1].Y;Color c=XC[i%XC.Length];int a=(int)(165+90*Math.Sin(tick*.13+i*1.7));
+   using(var halo=new SolidBrush(Color.FromArgb(a/5,c)))g.FillEllipse(halo,x-9,y-4,18,20);
+   using(var cap=new SolidBrush(Color.FromArgb(32,38,31)))g.FillRectangle(cap,x-3,y,6,4);
+   using(var br=new SolidBrush(Color.FromArgb(a,c)))g.FillEllipse(br,x-4,y+3,8,11);}
  }
  protected override void OnPaintBackground(PaintEventArgs e){if(bg!=null)e.Graphics.DrawImageUnscaled(bg,0,0);}
  int Cnt(int s){int n=0;lock(found){foreach(var f in found)if(int.Parse(f[0])==s)n++;}return n;}
  protected override void OnPaint(PaintEventArgs e){try{Paint2(e);}catch(Exception ex){Log(ex);}}
  void Paint2(PaintEventArgs e){var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-  // accumulated snow on the top edge of the card, drawn first so the brand and badge stay on top
-  SnowCap(g);
+  // guirlande dessinee en premier : la marque et le badge restent au-dessus
+  Lights(g);
   // header like the site's LIVE ANALYSIS panel: brand on the left, badge pinned to the top-right edge
   Brand(g);
   Badge(g);
   if(state==0)PaintStart(g);else if(state==1)PaintScan(g);else PaintDone(g);
-  Snow(g);
   // footer like the site's panel: eyebrow, status + %, progress bar, then a forensic line
   float fY=370;
   TS(g,"SYSTEM ANALYSIS",F(8f,FontStyle.Bold,true),MU2,24,fY,.18f);
@@ -210,9 +207,9 @@ class RzCore:Form{
 }
  // small brand block top-left: logo tile + wordmark, exactly like the site's .top
  void Brand(Graphics g){
-  if(logo!=null)g.DrawImage(logo,24,40,28,28);
-  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,58,40);
-  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,59,56);
+  if(logo!=null){var st=g.Save();g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.TranslateTransform(44,54);g.RotateTransform(4f*(float)Math.Sin(tick*.06));g.DrawImage(logo,-24,-18,48,35);g.Restore(st);}
+  T(g,"RzCore",F(10.5f,FontStyle.Bold,false),Color.White,72,40);
+  T(g,"PC-CHECKER",F(7f,FontStyle.Bold,true),MU2,73,56);
  }
  // "LIVE ANALYSIS" badge pinned to the top-right edge, like the site's .badge: a black pill with
  // rounded bottom corners and a pulsing red dot
