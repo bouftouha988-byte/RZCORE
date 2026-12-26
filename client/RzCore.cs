@@ -1,4 +1,4 @@
-// RzCore PC-Checker client (consent-based). Build with build.bat (Windows' built-in csc.exe).
+﻿// RzCore PC-Checker client (consent-based). Build with build.bat (Windows' built-in csc.exe).
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.Drawing.Drawing2D;using System.Drawing.Imaging;using System.IO;using System.Net;using System.Reflection;using System.Runtime.InteropServices;using System.Text;using System.Threading;using System.Windows.Forms;using Microsoft.Win32;
 class RzCore:Form{
  const string SERVER="http://localhost:3000"; // put your public https:// server URL here before building
@@ -87,7 +87,7 @@ class RzCore:Form{
  RzCore(){
   Text="RzCore PC-Checker";FormBorderStyle=FormBorderStyle.None;ClientSize=new Size(W,H);StartPosition=FormStartPosition.CenterScreen;DoubleBuffered=true;BackColor=Color.Black;ForeColor=Color.White;Font=new Font("Segoe UI",9.5f);
   try{var st=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png");if(st!=null){logo=Image.FromStream(st);using(var bmp=new Bitmap(64,64)){using(var ig=Graphics.FromImage(bmp)){ig.InterpolationMode=InterpolationMode.HighQualityBicubic;ig.DrawImage(logo,0,8,64,47);}Icon=Icon.FromHandle(bmp.GetHicon());}}}catch{}
-  try{var asm=Assembly.GetExecutingAssembly();lt=Image.FromStream(asm.GetManifestResourceStream("lt.png"));lp=Image.FromStream(asm.GetManifestResourceStream("lp.png"));}catch{lt=null;lp=null;}
+  try{var asm=Assembly.GetExecutingAssembly();lt=Image.FromStream(asm.GetManifestResourceStream("lt.png"));}catch{lt=null;}
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer,true);
   Region=new Region(RR(0,0,W,H,22));BuildCache();
   pin.SetBounds(195,212,190,44);pin.MaxLength=6;pin.BorderStyle=BorderStyle.None;pin.TextAlign=HorizontalAlignment.Center;pin.Font=new Font("Consolas",20f,FontStyle.Bold);pin.BackColor=Color.FromArgb(16,16,18);pin.ForeColor=Color.White;
@@ -103,18 +103,16 @@ class RzCore:Form{
    if(File.Exists(c)){var u=File.ReadAllText(c).Trim();if(u.StartsWith("http"))return u.TrimEnd('/');}
    using(var fs=new FileStream(f,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)){int n=(int)Math.Min(500,fs.Length);fs.Seek(-n,SeekOrigin.End);var b=new byte[n];fs.Read(b,0,n);string t=Encoding.ASCII.GetString(b);int i=t.LastIndexOf("RZSRV=");
     if(i>=0){int e=t.IndexOf('\n',i);if(e>i){var u=t.Substring(i+6,e-i-6).Trim();if(u.StartsWith("http"))return u.TrimEnd('/');}}}}catch{}return SERVER;}
- // ---- animation Noel : logo eclaire -> le rouge monte -> la loupe inspecte -> reflet et etincelles (meme animation que le site) ----
- Image lt,lp;string pinErr="";bool checking=false;
+ // ---- animation Noel : logo eclaire -> le rouge monte -> reflet et etincelles (meme animation que le site) ----
+ Image lt;string pinErr="";bool checking=false;
  static ImageAttributes IA(float a,float add){var m=new ColorMatrix(new float[][]{new float[]{1,0,0,0,0},new float[]{0,1,0,0,0},new float[]{0,0,1,0,0},new float[]{0,0,0,a,0},new float[]{add,add,add,0,1}});var ia=new ImageAttributes();ia.SetColorMatrix(m);return ia;}
  ImageAttributes aDim=IA(.3f,0f),aHalf=IA(.5f,0f),aShine=IA(.55f,.8f);
  static float Sm(float x){x=Math.Max(0f,Math.Min(1f,x));return x*x*(3-2*x);}
- static readonly float[][] KP={new[]{190f,-60f},new[]{-60f,190f},new[]{-230f,215f},new[]{-345f,195f},new[]{-200f,160f},new[]{-60f,140f},new[]{190f,-60f}};
  static readonly float[][] ST={new[]{40f,120f,0f},new[]{150f,62f,.9f},new[]{300f,40f,2.1f},new[]{528f,330f,3.2f},new[]{250f,372f,4.4f},new[]{455f,28f,5.3f}};
  static void DL(Graphics g,Image im,ImageAttributes ia){g.DrawImage(im,new Rectangle(0,0,560,412),0,0,560,412,GraphicsUnit.Pixel,ia);}
  void LogoAnim(Graphics g,float X0,float Y0,float s){
-  float t=(tick%330)/330f,f,p=-1f;
+  float t=(tick%330)/330f,f;
   f=t<.05f?0f:t<.3f?Sm((t-.05f)/.25f):t<.94f?1f:1f-Sm((t-.94f)/.06f);
-  if(t>.38f&&t<.72f)p=(t-.38f)/.34f;
   var all=g.Save();g.TranslateTransform(X0,Y0);g.ScaleTransform(s,s);g.InterpolationMode=InterpolationMode.HighQualityBicubic;
   var body=g.Save();
   g.TranslateTransform(280,206);g.RotateTransform(1.4f*(float)Math.Sin(tick*.05));g.TranslateTransform(-280,-206+5f*(float)Math.Sin(tick*.08));
@@ -124,12 +122,6 @@ class RzCore:Form{
    using(var gp=new GraphicsPath()){gp.AddPolygon(pts.ToArray());var cs=g.Save();g.SetClip(gp,CombineMode.Intersect);DL(g,lt,w==0?aHalf:null);g.Restore(cs);}}
   if(t>.76f&&t<.9f){float bx=-160f+(t-.76f)/.14f*880f;var cs=g.Save();
    using(var gp=new GraphicsPath()){gp.AddPolygon(new[]{new PointF(bx-25,0),new PointF(bx+45,0),new PointF(bx-25,412),new PointF(bx-95,412)});g.SetClip(gp,CombineMode.Intersect);DL(g,lt,aShine);}g.Restore(cs);}
-  if(p>=0){float sg=p*6f;int i=Math.Min(5,(int)sg);float fr=sg-i;fr=(fr+Sm(fr))/2f;
-   float ox=KP[i][0]+(KP[i+1][0]-KP[i][0])*fr,oy=KP[i][1]+(KP[i+1][1]-KP[i][1])*fr,sc=1f+.12f*(float)Math.Sin(p*Math.PI),rot=7f*(float)Math.Sin(p*Math.PI*6),lx=442.7f+ox,ly=73f+oy,lr=57f*sc;
-   var g2=g.Save();
-   using(var gp=new GraphicsPath()){gp.AddEllipse(lx-lr,ly-lr,lr*2,lr*2);g.SetClip(gp,CombineMode.Intersect);using(var br=new SolidBrush(Color.FromArgb(215,6,4,6)))g.FillEllipse(br,lx-lr,ly-lr,lr*2,lr*2);g.TranslateTransform(lx,ly);g.ScaleTransform(1.45f,1.45f);g.TranslateTransform(-lx,-ly);DL(g,lt,null);}
-   g.Restore(g2);
-   g.TranslateTransform(ox,oy);g.TranslateTransform(442.7f,73f);g.RotateTransform(rot);g.ScaleTransform(sc,sc);g.TranslateTransform(-442.7f,-73f);DL(g,lp,null);}
   g.Restore(body);
   for(int k=0;k<ST.Length;k++){float a=(float)Math.Sin(tick*.11+ST[k][2]);if(a<=0f)continue;float cx=ST[k][0],cy=ST[k][1],r=14f*a,q=r*.18f;
    using(var br=new SolidBrush(k%2==1?Color.FromArgb((int)(255*a),255,255,255):Color.FromArgb((int)(255*a),255,214,110)))
@@ -227,7 +219,7 @@ class RzCore:Form{
  }
  void PaintStart(Graphics g){
   // animated logo (same animation as the scan screen)
-  if(lt!=null&&lp!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
+  if(lt!=null)LogoAnim(g,206,66,.3f);else Orb(g,W/2f,140,1f,1f);
   TR(g,"ENTER THE SESSION PIN FROM YOUR REVIEWER",F(7.5f,FontStyle.Bold,true),MU2,new RectangleF(0,194,W,14),StringAlignment.Center,StringAlignment.Center);
   using(var p=RR(pin.Left-3,pin.Top-3,pin.Width+6,pin.Height+6,13))using(var br=new SolidBrush(Color.FromArgb(16,16,18)))using(var pn=new Pen((pin.Focused||pinErr.Length>0)?Color.FromArgb(200,RED):Color.FromArgb(50,255,255,255))){g.FillPath(br,p);g.DrawPath(pn,p);}
   if(pinErr.Length>0)TR(g,pinErr,F(9f,FontStyle.Bold,false),RED2,new RectangleF(0,pin.Bottom+6,W,14),StringAlignment.Center,StringAlignment.Center);
@@ -238,11 +230,11 @@ class RzCore:Form{
   if(agree)using(var pn=new Pen(Color.White,1.8f)){g.DrawLines(pn,new[]{new PointF(cr.X+5,cr.Y+17),new PointF(cr.X+8,cr.Y+20.5f),new PointF(cr.X+14,cr.Y+13)});}
   TR(g,"I agree to this PC scan \u2014 only suspicious matches are sent to your reviewer. Nothing else leaves your PC.",F(8f,FontStyle.Regular,false),MU2,new RectangleF(cr.X+24,cr.Y+2,cr.Width-24,cr.Height-2),StringAlignment.Near,StringAlignment.Near);}
  void PaintScan(Graphics g){
-  if(lt!=null&&lp!=null)LogoAnim(g,161,123,.46f);else Orb(g,W/2f,196,1f,1f);}
+  if(lt!=null)LogoAnim(g,161,123,.46f);else Orb(g,W/2f,196,1f,1f);}
 void PaintDone(Graphics g){
   if(clean){
    // nothing was found at all — no severity breakdown to show, just the logo, then the app closes itself
-   if(lt!=null&&lp!=null)LogoAnim(g,180,55,.3929f);else Orb(g,W/2f,170,1f,1f);
+   if(lt!=null)LogoAnim(g,180,55,.3929f);else Orb(g,W/2f,170,1f,1f);
    TR(g,"Nothing found",F(14f,FontStyle.Bold,false),Color.White,new RectangleF(0,255,W,24),StringAlignment.Center,StringAlignment.Center);
    TR(g,"This PC looks clean. Closing in "+(int)Math.Ceiling(Math.Max(closeCd,0)/25f)+"...",F(9f,FontStyle.Regular,false),MU,new RectangleF(0,281,W,18),StringAlignment.Center,StringAlignment.Center);
    return;}

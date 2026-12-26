@@ -150,7 +150,19 @@ td.mu,td.mono{white-space:nowrap}td:last-child{display:table-cell!important;text
 @media(max-width:700px){.top{padding:0 14px;height:64px}.top .demo,.top>.btn.alt{display:none}.title span{display:none}.page{padding:16px 14px 50px}.hero{padding:20px}.stats{gap:10px}.stat{padding:14px}.stat b{font-size:30px}.days{gap:6px}.cats{grid-template-columns:1fr}.rhead{grid-template-columns:auto minmax(0,1fr);padding:18px;gap:16px}.gauge{width:84px;height:84px}.gauge b{font-size:22px}.verdict{grid-column:1/-1;text-align:left}.it{grid-template-columns:minmax(0,1fr) auto 36px;padding:12px}.it .tx{grid-column:1/-1}.card{padding:18px}.card>.ch{margin:-18px -18px 16px;padding:13px 18px}}
 @media(max-width:420px){.games{grid-template-columns:1fr}.title h1{font-size:17px}.pin b{width:36px;height:46px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>/* theme RzCore rouge */
+body{background:#0b0203}.side{background:linear-gradient(180deg,#24060a,#0d0203);border-right:1px solid #5c1119}
+.nav.on{background:linear-gradient(90deg,#d10f1d,#7a0812);color:#fff;box-shadow:0 8px 22px #d10f1d55}.nav.on .i{color:#fff}
+.card,.stat{background:linear-gradient(170deg,#1b0508,#0f0304);border:1px solid #48101a}.ch{border-bottom:1px solid #3a0b12;padding-bottom:12px}
+.hero{background:linear-gradient(120deg,#8d0914,#2a0509 65%,#12030a);border:1px solid #a5121f}
+.btn:not(.alt):not(.w):not(.dng){background:#e0111f;color:#fff}th{color:#ff8a92}tbody tr:hover td{background:#2a080d}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.cat{background:#140406;border:1px solid #48101a;border-radius:18px;padding:0 16px 16px;overflow:hidden;text-align:left;transition:transform .18s,border-color .18s}
+.cat:after{display:none}.cat:hover{transform:translateY(-4px);border-color:#ff3340}
+.cat .h{margin:0 -16px 14px;padding:12px 16px;background:linear-gradient(90deg,#4a0b12,#1d0508);display:flex;align-items:center;gap:10px}
+.cat .ico{background:#e0111f;color:#fff;border:0}.cat .t{font-weight:700}.cat .n{font-size:40px;font-weight:800;line-height:1.1}
+.cat.on{border-color:#ff3340;box-shadow:0 0 0 2px #e0111f,0 14px 34px #e0111f44}.cat.on .h{background:linear-gradient(90deg,#e0111f,#7a0812)}.cat.off{opacity:.45}</style>
+</head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
 <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
@@ -290,7 +302,7 @@ function dashboard(){const S=D.scans,all=S.flatMap(s=>s.findings),c=n=>all.filte
   const cv=$('canvas',{width:'560',height:'412','aria-label':'RzCore'});window.rzAnim&&rzAnim(cv);
   return $('div',{},
    $('section',{class:'hero'},
-    $('div',{},$('span',{class:'tag'},$('i'),'Anti-cheat intelligence'),$('h2',{},'Welcome back, '+U.name),$('p',{},'Generate a PIN, send the scanner to the player and read a clear report: injectors, spoofers, cheat menus and deleted traces.'),
+    $('div',{},$('h2',{},'Welcome back, '+U.name),$('p',{},'Generate a PIN, send the scanner to the player and read a clear report: injectors, spoofers, cheat menus and deleted traces.'),
      $('div',{class:'acts'},$('button',{class:'btn white',onclick:newScan},ic('bolt'),'Start a scan'),$('a',{class:'btn alt',href:'#guide'},ic('book'),'How it works'))),
     $('div',{class:'scanner'},cv,$('span',{class:'eyebrow'},last?'Active PIN':'No active PIN'),
      $('div',{class:'pin'+(last?'':' dim')},...(last?last.pin:'------').split('').map(d=>$('b',{},d))),
