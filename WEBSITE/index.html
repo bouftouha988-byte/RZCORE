@@ -58,6 +58,7 @@ header.nav{position:fixed;z-index:50;top:14px;left:0;right:0;bottom:auto;width:a
 .nav .act{display:flex;flex-direction:row;gap:10px;margin-top:0;margin-left:auto;align-items:center}
 .nav .act .btn{width:auto}
 .nav .hazard{display:none}
+@media(max-width:1500px){.nav .rail-status{display:none!important}}
 .nav .rail-status{display:flex;align-items:center;gap:7px;padding:0 0 0 16px;border-left:1px solid var(--bd);margin:0 0 0 14px;color:var(--mu2);font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .nav .rail-status i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
 /* état au scroll : la barre devient plus fine, les liens restent visibles */
@@ -410,7 +411,6 @@ h1.wordmark{position:relative;display:block;width:fit-content;max-width:100%;fon
     </div>
   </div>
   <div class="live" aria-label="Live analysis preview">
-    <div class="snowcap" aria-hidden="true"></div>
     <div class="badge"><i></i>LIVE ANALYSIS</div>
     <div class="top"><img src="logo.png" alt=""><div><b>RzCore</b><small>PC-CHECKER</small></div></div>
     <div class="orb"><canvas id="rzc" class="rzc" width="560" height="412"></canvas></div>
@@ -420,7 +420,6 @@ h1.wordmark{position:relative;display:block;width:fit-content;max-width:100%;fon
       <div class="bar2"><i id="aBar"></i></div>
       <div class="ft"><span>Forensic engine online</span><span>Scanning</span></div>
     </div>
-    <div class="flurry" id="flurry" aria-hidden="true"></div>
   </div>
 </div></div></section>
 
@@ -687,14 +686,6 @@ route();
 
 
 <style>
-.snowfall{position:fixed;inset:0;pointer-events:none;z-index:9997;overflow:hidden}
-.snowfall i{position:absolute;top:-14px;background:#fff;border-radius:50%;animation:snowdrift linear infinite,sway ease-in-out infinite alternate}
-.snowfall i.l1{opacity:.22;filter:blur(1px)}
-.snowfall i.l2{opacity:.5;filter:blur(.3px)}
-.snowfall i.l3{opacity:.92;box-shadow:0 0 3px rgba(255,255,255,.5)}
-@keyframes snowdrift{0%{transform:translateY(-14px)}100%{transform:translateY(112vh)}}
-@keyframes sway{0%{margin-left:0}100%{margin-left:var(--sx,24px)}}
-.snowground{position:fixed;left:0;right:0;bottom:0;height:46px;z-index:9996;pointer-events:none;background:linear-gradient(0deg,rgba(255,255,255,.07),transparent)}
 /* ===== Christmas theme ===== */
 .xmas-lights{position:fixed;top:0;left:0;right:0;height:48px;z-index:40;pointer-events:none}
 .xmas-lights:before{content:"";position:absolute;left:-3%;right:-3%;top:7px;height:20px;border-bottom:2px solid rgba(120,160,120,.45);border-radius:0 0 50% 50%/0 0 18px 18px}
@@ -704,42 +695,9 @@ route();
 .xmas-trees{position:fixed;left:0;right:0;bottom:0;width:100%;height:120px;z-index:-1;pointer-events:none;opacity:.5}
 .xbow{position:absolute;top:-20px;right:14px;width:66px;height:50px;z-index:4;pointer-events:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
 @media(max-width:560px){.xmas-trees{opacity:.35}}
-/* neige qui tombe dans le panneau RzCore */
-.live .flurry{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:3}
-.live .flurry i{position:absolute;top:-12px;background:#fff;border-radius:50%;box-shadow:0 0 3px rgba(255,255,255,.45);animation:rzdrift linear infinite,sway ease-in-out infinite alternate}
-@keyframes rzdrift{0%{transform:translateY(-12px)}100%{transform:translateY(620px)}}
-/* accumulation de neige sur le bord supérieur du panneau */
-.live .snowcap{position:absolute;left:0;right:0;top:0;height:20px;pointer-events:none;z-index:2;background-image:radial-gradient(circle at 14px 0,#fff 13px,transparent 13.6px),linear-gradient(#fff,#fff);background-repeat:repeat-x,no-repeat;background-size:28px 20px,100% 7px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));animation:capfloat 3.4s ease-in-out infinite,capdrift 16s linear infinite}
-@keyframes capfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes capdrift{to{background-position-x:56px,0}}
-@media(prefers-reduced-motion:reduce){.live .snowcap{animation:none}}
 </style>
-<div class="snowfall" id="snowfall"></div>
-<div class="snowground"></div>
 <svg class="xmas-trees" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="pinepat" width="260" height="120" patternUnits="userSpaceOnUse"><g fill="#0a2416"><polygon points="46,44 34,78 58,78"/><polygon points="46,66 28,100 64,100"/><polygon points="46,88 22,118 70,118"/><rect x="42" y="104" width="8" height="16"/><polygon points="150,26 130,72 170,72"/><polygon points="150,56 120,102 180,102"/><polygon points="150,82 112,120 188,120"/><rect x="145" y="104" width="10" height="16"/><polygon points="234,58 226,82 242,82"/><polygon points="234,74 220,100 248,100"/><polygon points="234,92 214,118 254,118"/><rect x="230" y="104" width="8" height="16"/></g></pattern></defs><rect width="100%" height="120" fill="url(#pinepat)"/></svg>
 <div class="xmas-lights" id="xmasLights" aria-hidden="true"></div>
-<script>(function(){
- var c=document.getElementById('snowfall');
- if(!c)return;
- var layers=[
-  {cls:'l1',n:16,sizeMin:3,sizeMax:5.5,durMin:16,durMax:24,swayMin:30,swayMax:60,swayDurMin:5,swayDurMax:8},
-  {cls:'l2',n:20,sizeMin:2,sizeMax:3.5,durMin:11,durMax:16,swayMin:18,swayMax:40,swayDurMin:4,swayDurMax:6.5},
-  {cls:'l3',n:22,sizeMin:1,sizeMax:2.2,durMin:7,durMax:11,swayMin:8,swayMax:22,swayDurMin:2.5,swayDurMax:4.5}
- ];
- layers.forEach(function(L){
-  for(var i=0;i<L.n;i++){
-   var s=document.createElement('i');s.className=L.cls;
-   var sz=(Math.random()*(L.sizeMax-L.sizeMin)+L.sizeMin).toFixed(1);
-   s.style.left=Math.random()*100+'%';s.style.width=s.style.height=sz+'px';
-   var dur=(Math.random()*(L.durMax-L.durMin)+L.durMin).toFixed(1);
-   s.style.animationDuration=dur+'s, '+(Math.random()*(L.swayDurMax-L.swayDurMin)+L.swayDurMin).toFixed(1)+'s';
-   s.style.animationDelay=(-Math.random()*dur).toFixed(1)+'s, '+(-Math.random()*4).toFixed(1)+'s';
-   var sway=(Math.random()*(L.swayMax-L.swayMin)+L.swayMin)*(Math.random()<0.5?-1:1);
-   s.style.setProperty('--sx',sway.toFixed(0)+'px');
-   c.appendChild(s);
-  }
- });
-})();</script>
 <script>(function(){
  var box=document.getElementById('xmasLights');if(!box)return;
  var cols=['#ff2d3a','#ffd23f','#35d073','#3aa0ff','#ff7bd0','#ffffff'];
@@ -757,22 +715,6 @@ route();
  }
  build();
  var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(build,200)});
-})();</script>
-<script>/* neige dans le panneau RzCore */
-(function(){
- var c=document.getElementById('flurry');if(!c)return;
- for(var i=0;i<48;i++){
-  var s=document.createElement('i');
-  var sz=(Math.random()*3.7+1.6).toFixed(1);
-  s.style.left=(Math.random()*100).toFixed(1)+'%';
-  s.style.width=s.style.height=sz+'px';
-  var dur=(Math.random()*6+6).toFixed(1);
-  s.style.animationDuration=dur+'s, '+(Math.random()*3+3).toFixed(1)+'s';
-  s.style.animationDelay=(-Math.random()*dur).toFixed(1)+'s, '+(-Math.random()*4).toFixed(1)+'s';
-  s.style.setProperty('--sx',((Math.random()*18+6)*(Math.random()<0.5?-1:1)).toFixed(0)+'px');
-  s.style.opacity=(Math.random()*0.45+0.55).toFixed(2);
-  c.appendChild(s);
- }
 })();</script>
 <script>/* nav : la barre devient plus fine au scroll */
 (function(){
@@ -812,6 +754,23 @@ route();
  addEventListener('resize',function(){onScroll()});
  var raf;addEventListener('scroll',function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;onScroll()})},{passive:true});
  onScroll();
+})();</script>
+<!-- neige : un seul canvas, sans saccades -->
+<canvas id="snow" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:30"></canvas>
+<script>(function(){
+ var c=document.getElementById('snow'),x=c.getContext('2d'),W=0,H=0,F=[],last=0;
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ function r(a,b){return a+Math.random()*(b-a)}
+ function size(){var d=window.devicePixelRatio||1;W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  var n=Math.round(Math.min(90,W/18));F=[];for(var i=0;i<n;i++)F.push({x:r(0,W),y:r(0,H),s:r(.7,2.3),p:r(0,6.3)})}
+ function draw(t){var dt=Math.min(.05,(t-last)/1000||0);last=t;x.clearRect(0,0,W,H);
+  var el=document.querySelector('.live'),k=el&&el.getBoundingClientRect();
+  for(var i=0;i<F.length;i++){var f=F[i];f.y+=(14+f.s*16)*dt;f.p+=dt*.8;var px=f.x+Math.sin(f.p)*12;
+   if(f.y>H+4){f.y=-4;f.x=r(0,W)}
+   if(k&&px>k.left-4&&px<k.right+4&&f.y>k.top-4&&f.y<k.bottom+4)continue;
+   x.globalAlpha=.2+f.s*.22;x.fillStyle='#fff';x.beginPath();x.arc(px,f.y,f.s,0,6.3);x.fill()}
+  requestAnimationFrame(draw)}
+ size();addEventListener('resize',size);requestAnimationFrame(draw);
 })();</script>
 </body>
 </html>
